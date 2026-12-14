@@ -5,4 +5,7 @@
     <Project Path="src/Domain/Ledgerline.Domain.csproj" />
     <Project Path="src/Infrastructure/Ledgerline.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ArchitectureTests/Ledgerline.ArchitectureTests.csproj" />
+  </Folder>
 </Solution>
