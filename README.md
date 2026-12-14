@@ -5,11 +5,57 @@ A secure portfolio and order-management app: an Angular 22 single-page app in fr
 
 > Work in progress. This README grows with the project.
 
-## Status
+## Quick start
 
-| Area | State |
+Requirements: Docker with Compose v2.
+
+```sh
+./scripts/init-env.sh        # creates .env with random database passwords
+docker compose up --build
+```
+
+| URL | What |
 |---|---|
-| Solution layout, Compose, CI | in progress |
+| http://localhost:4200 | Web app (nginx, proxies `/api` to the API) |
+| http://localhost:8080/health/live | API liveness |
+| http://localhost:8080/health/ready | API readiness, includes the database |
+
+The first start takes a minute or two while SQL Server initialises.
+
+## Development
+
+Requirements: .NET SDK 10 (pinned in `global.json`), Node 26 (`.nvmrc`), Docker.
+
+```sh
+dotnet test --solution Ledgerline.slnx   # architecture and unit tests
+cd web && npm ci && npm test && npm run lint
+```
+
+Run the API outside Docker with the connection string in user-secrets:
+
+```sh
+dotnet user-secrets --project src/Api set "Database:ConnectionString" "<connection string>"
+dotnet run --project src/Api
+```
+
+Enable the secret-scanning pre-commit hook once per clone: `git config core.hooksPath .githooks`.
+
+## Layout
+
+```
+src/Domain           business rules, no dependencies
+src/Application      use cases, depends on Domain only
+src/Infrastructure   SQL Server, EF Core, adapters
+src/Api              HTTP endpoints and the composition root
+tests/               architecture, unit and integration tests
+web/                 Angular 22 app (standalone, zoneless, strict)
+db/init/             database bootstrap run by Compose
+docs/adr/            architecture decision records
+```
+
+## Decisions
+
+See [docs/adr](docs/adr/README.md).
 
 ## License
 
