@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Api/Ledgerline.Api.csproj" />
+    <Project Path="src/Application/Ledgerline.Application.csproj" />
+    <Project Path="src/Domain/Ledgerline.Domain.csproj" />
+    <Project Path="src/Infrastructure/Ledgerline.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ArchitectureTests/Ledgerline.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>

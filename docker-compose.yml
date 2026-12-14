@@ -1,0 +1,61 @@
+name: ledgerline
+
+x-mssql-image: &mssql-image mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04
+
+services:
+  db:
+    image: *mssql-image
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env (run scripts/init-env.sh)}
+    ports:
+      - "127.0.0.1:1433:1433"
+    volumes:
+      - db-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -b -Q 'SELECT 1' -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  # One-shot: creates the database and the least-privilege login the API uses.
+  db-init:
+    image: *mssql-image
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env (run scripts/init-env.sh)}
+    volumes:
+      - ./db/init:/scripts:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command: ["/opt/mssql-tools18/bin/sqlcmd -C -S db -U sa -b -i /scripts/01-create-app-login.sql -v AppPassword=\"$$APP_DB_PASSWORD\""]
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Api/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      Database__ConnectionString: "Server=db,1433;Database=Ledgerline;User Id=ledgerline_app;Password=${APP_DB_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  web:
+    build: ./web
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:4200:8080"
+
+volumes:
+  db-data:
