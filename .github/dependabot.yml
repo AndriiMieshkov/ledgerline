@@ -9,6 +9,12 @@ updates:
         patterns: ["Microsoft.*", "System.*"]
       testing:
         patterns: ["xunit*", "NetArchTest*"]
+    ignore:
+      # Stay on .NET 10 LTS; EF Core 10 is built on Microsoft.Data.SqlClient 6.x.
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /web
@@ -17,6 +23,10 @@ updates:
     groups:
       angular:
         patterns: ["@angular/*", "@angular-devkit/*", "angular-eslint", "@angular-eslint/*"]
+    ignore:
+      # TypeScript majors follow Angular's supported range, not the latest release.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -27,6 +37,16 @@ updates:
     directories: [/src/Api, /web]
     schedule:
       interval: weekly
+    ignore:
+      # .NET images stay on 10.x (LTS).
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
+      # Stay on nginx stable (even minor); odd minors are the mainline branch.
+      - dependency-name: "nginxinc/nginx-unprivileged"
+        versions: ["1.31.x", "1.33.x", "1.35.x"]
+      # Node follows .nvmrc (LTS line).
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
     directory: /
