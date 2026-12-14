@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The domain references nothing but the base class library. Enforced by ArchitectureTests. -->
+
+</Project>

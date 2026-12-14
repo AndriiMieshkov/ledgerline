@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>ledgerline-api</UserSecretsId>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Application\Ledgerline.Application.csproj" />
+    <ProjectReference Include="..\Infrastructure\Ledgerline.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
