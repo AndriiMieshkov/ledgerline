@@ -499,3 +499,13 @@ web/coverage/
 ## OS / editors
 .DS_Store
 .idea/
+
+## AI assistant and local editor config (kept out of the repo)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+AGENTS.md
+.cursor/
+.cursorrules
+.vscode/
+*.code-workspace
