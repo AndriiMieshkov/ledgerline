@@ -5,7 +5,7 @@ using Ledgerline.Domain.Primitives;
 namespace Ledgerline.Domain.Orders;
 
 /// <summary>
-/// An instruction to buy or sell. Created only through <c>Portfolio.PlaceOrder</c>, which
+/// An instruction to buy or sell. Created only through <see cref="Portfolio.PlaceOrder"/>, which
 /// checks cash and holdings first; fills, cancels and rejects also go through the portfolio so
 /// that cash and positions change in step with the order.
 /// </summary>
