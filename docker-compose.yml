@@ -35,6 +35,19 @@ services:
     command: ["/opt/mssql-tools18/bin/sqlcmd -C -S db -U sa -b -i /scripts/01-create-app-login.sql -v AppPassword=\"$$APP_DB_PASSWORD\""]
     restart: "no"
 
+  # One-shot: applies EF Core migrations as an administrator. The API never migrates on startup.
+  migrate:
+    build:
+      context: .
+      dockerfile: src/Api/Dockerfile
+      target: migrator
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      LEDGERLINE_MIGRATIONS_CONNECTION: "Server=db,1433;Database=Ledgerline;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+    restart: "no"
+
   api:
     build:
       context: .
@@ -42,7 +55,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      db-init:
+      migrate:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
