@@ -18,6 +18,10 @@ csharp_prefer_braces = true:warning
 dotnet_style_readonly_field = true:warning
 dotnet_diagnostic.IDE0005.severity = warning
 
+# EF Core migrations are generated; analyzers and style rules skip them.
+[src/Infrastructure/Persistence/Migrations/**.cs]
+generated_code = true
+
 # Test names read as sentences: Method_condition_result.
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none

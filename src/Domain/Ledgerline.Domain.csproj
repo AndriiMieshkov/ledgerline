@@ -2,4 +2,8 @@
 
   <!-- The domain references nothing but the base class library. Enforced by ArchitectureTests. -->
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ledgerline.Domain.Tests" />
+  </ItemGroup>
+
 </Project>

@@ -26,3 +26,15 @@ Local development and CI must run the database in a container.
 - The SQL Server image is large (about 1.7 GB) and needs about 2 GB RAM, so a first start is slow.
 - SQL Server Developer edition is licensed for development and testing only. A public demo
   must run on a database tier licensed for that use.
+
+## Notes
+
+**2026-12-15 — value objects as complex types.** Multi-column value objects (`Money`) map as EF Core
+complex types rather than owned entity types. Complex types have value semantics and no hidden key,
+match immutable records, and EF Core 10 supports optional ones (`Order.LimitPrice`). Single-value
+objects (`Symbol`, `Currency`, `Quantity`, the IDs) map to one column through value converters that
+go back through the domain factories, so a corrupt row fails loudly on read.
+
+**2026-12-15 — migrations as a bundle.** `docker compose` builds an EF migration bundle and runs it
+once in the `migrate` service, as an administrator, before the API starts. The migration also denies
+`UPDATE` and `DELETE` on `AuditEntries` to the application login.

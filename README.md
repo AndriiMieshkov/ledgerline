@@ -20,15 +20,27 @@ docker compose up --build
 | http://localhost:8080/health/live | API liveness |
 | http://localhost:8080/health/ready | API readiness, includes the database |
 
-The first start takes a minute or two while SQL Server initialises.
+The first start takes a minute or two while SQL Server initialises. Compose then runs two one-shot
+steps before the API: `db-init` creates the least-privilege `ledgerline_app` login, and `migrate`
+applies EF Core migrations. The API never migrates the database itself.
 
 ## Development
 
 Requirements: .NET SDK 10 (pinned in `global.json`), Node 26 (`.nvmrc`), Docker.
 
 ```sh
-dotnet test --solution Ledgerline.slnx   # architecture and unit tests
+dotnet test --solution Ledgerline.slnx   # architecture, domain and persistence tests
 cd web && npm ci && npm test && npm run lint
+```
+
+Persistence tests start a SQL Server container with Testcontainers, so Docker must be running.
+Stop the Compose stack first on machines with little memory.
+
+Database migrations:
+
+```sh
+dotnet tool restore
+dotnet ef migrations add <Name> -p src/Infrastructure -s src/Infrastructure -o Persistence/Migrations
 ```
 
 Run the API outside Docker with the connection string in user-secrets:
