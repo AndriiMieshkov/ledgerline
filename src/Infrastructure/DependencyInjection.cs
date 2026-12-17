@@ -1,4 +1,8 @@
+using Ledgerline.Application.Abstractions.Persistence;
 using Ledgerline.Infrastructure.Persistence;
+using Ledgerline.Infrastructure.Persistence.Idempotency;
+using Ledgerline.Infrastructure.Persistence.Queries;
+using Ledgerline.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +26,15 @@ public static class DependencyInjection
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddDbContext<LedgerlineDbContext>((provider, options) =>
             options.UseSqlServer(provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString));
+
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IPortfolioRepository, PortfolioRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IInstrumentRepository, InstrumentRepository>();
+        services.AddScoped<IAuditLog, AuditLog>();
+        services.AddScoped<IIdempotencyStore, IdempotencyStore>();
+        services.AddScoped<IPortfolioQueries, PortfolioQueries>();
+        services.AddScoped<IOrderQueries, OrderQueries>();
 
         services.AddHealthChecks()
             .AddCheck<SqlServerHealthCheck>("sqlserver", tags: [HealthCheckTags.Ready]);

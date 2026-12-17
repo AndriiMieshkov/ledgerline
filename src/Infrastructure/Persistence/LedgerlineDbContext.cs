@@ -20,9 +20,14 @@ public sealed class LedgerlineDbContext(DbContextOptions<LedgerlineDbContext> op
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
+    private const int MaxDispatchRounds = 5;
+    private int _dispatchRound;
+
     /// <summary>
     /// Saves, then dispatches the domain events the saved aggregates raised. Events are dispatched
     /// only after the save succeeded, so handlers never react to changes that were rolled back.
+    /// Whatever the handlers add (audit entries) is saved in a further round, inside the same
+    /// transaction when the caller opened one.
     /// </summary>
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
@@ -37,9 +42,27 @@ public sealed class LedgerlineDbContext(DbContextOptions<LedgerlineDbContext> op
         var written = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
 
         raisers.ForEach(aggregate => aggregate.ClearDomainEvents());
-        if (domainEvents.Count > 0)
+        if (domainEvents.Count == 0)
+        {
+            return written;
+        }
+
+        if (++_dispatchRound > MaxDispatchRounds)
+        {
+            throw new InvalidOperationException("Domain event handlers kept raising events; check for a cycle.");
+        }
+
+        try
         {
             await dispatcher.DispatchAsync(domainEvents, cancellationToken);
+            if (ChangeTracker.HasChanges())
+            {
+                written += await SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            }
+        }
+        finally
+        {
+            _dispatchRound--;
         }
 
         return written;
