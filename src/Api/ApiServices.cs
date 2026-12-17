@@ -16,7 +16,12 @@ internal static class ApiServices
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
-            context.ProblemDetails.Extensions["correlationId"] = context.HttpContext.TraceIdentifier);
+        {
+            context.ProblemDetails.Extensions["correlationId"] = context.HttpContext.TraceIdentifier;
+            // Framework-generated errors (unknown route, body too large) get a code too, so every
+            // error body has one; ours already set a specific code.
+            context.ProblemDetails.Extensions.TryAdd("code", $"http.{context.ProblemDetails.Status ?? context.HttpContext.Response.StatusCode}");
+        });
         services.AddExceptionHandler<GlobalExceptionHandler>();
 
         services.ConfigureHttpJsonOptions(options =>

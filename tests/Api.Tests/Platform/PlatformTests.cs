@@ -42,7 +42,7 @@ public sealed class PlatformTests(ApiFactory api)
         var response = await api.CreateClient().GetAsync("/api/v1/nothing-here", Ct);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("http.404", (await response.ReadProblemAsync()).GetProperty("code").GetString());
     }
 
     [Fact]
