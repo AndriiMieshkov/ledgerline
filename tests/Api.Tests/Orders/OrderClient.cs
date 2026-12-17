@@ -1,0 +1,40 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Ledgerline.Application.Common;
+
+namespace Ledgerline.Api.Tests.Orders;
+
+internal static class OrderClient
+{
+    public static object LimitBuy(Guid portfolioId, int quantity = 10, decimal limit = 420m) => new
+    {
+        portfolioId,
+        symbol = "MSFT",
+        side = "Buy",
+        type = "Limit",
+        quantity,
+        limitPrice = limit,
+    };
+
+    public static Task<HttpResponseMessage> PlaceAsync(this HttpClient client, object body, string? idempotencyKey)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/orders") { Content = ApiFactory.Body(body) };
+        if (idempotencyKey is not null)
+        {
+            request.Headers.Add("Idempotency-Key", idempotencyKey);
+        }
+
+        return client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    public static async Task<OrderDto> ReadOrderAsync(this HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<OrderDto>(ApiFactory.Json, TestContext.Current.CancellationToken))!;
+
+    public static async Task<JsonElement> ReadProblemAsync(this HttpResponseMessage response)
+    {
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        return await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+    }
+
+    public static string NewKey() => $"test-{Guid.NewGuid():N}";
+}

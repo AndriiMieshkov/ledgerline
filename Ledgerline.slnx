@@ -6,6 +6,7 @@
     <Project Path="src/Infrastructure/Ledgerline.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Api.Tests/Ledgerline.Api.Tests.csproj" />
     <Project Path="tests/ArchitectureTests/Ledgerline.ArchitectureTests.csproj" />
     <Project Path="tests/Domain.Tests/Ledgerline.Domain.Tests.csproj" />
     <Project Path="tests/Infrastructure.Tests/Ledgerline.Infrastructure.Tests.csproj" />

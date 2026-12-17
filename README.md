@@ -24,16 +24,33 @@ The first start takes a minute or two while SQL Server initialises. Compose then
 steps before the API: `db-init` creates the least-privilege `ledgerline_app` login, and `migrate`
 applies EF Core migrations. The API never migrates the database itself.
 
+## API
+
+Versioned REST under `/api/v1`, described by OpenAPI 3.1 at `/openapi/v1.json` (Development only).
+Authentication arrives on day 4; until then every caller is `anonymous`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/v1/portfolios/{id}` | Cash, reserved cash, positions |
+| GET | `/api/v1/portfolios/{id}/orders?status=&page=&pageSize=` | Newest first, paged |
+| POST | `/api/v1/orders` | Requires `Idempotency-Key`; 201 with `Location` |
+| GET | `/api/v1/orders/{id}` | Includes `version` |
+| POST | `/api/v1/orders/{id}/cancel` | Body `{ "version": "..." }`; stale version → 409 |
+
+Errors are problem details with a stable `code` and a `correlationId`. See
+[docs/architecture.md](docs/architecture.md) for the handler pipeline, error mapping, idempotency
+and concurrency rules.
+
 ## Development
 
 Requirements: .NET SDK 10 (pinned in `global.json`), Node 26 (`.nvmrc`), Docker.
 
 ```sh
-dotnet test --solution Ledgerline.slnx   # architecture, domain and persistence tests
+dotnet test --solution Ledgerline.slnx   # architecture, domain, persistence and API tests
 cd web && npm ci && npm test && npm run lint
 ```
 
-Persistence tests start a SQL Server container with Testcontainers, so Docker must be running.
+Persistence and API tests start SQL Server containers with Testcontainers, so Docker must be running.
 Stop the Compose stack first on machines with little memory.
 
 Database migrations:
