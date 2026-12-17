@@ -1,0 +1,47 @@
+using System.Text.Json.Serialization;
+using Ledgerline.Api.Endpoints;
+using Ledgerline.Api.Http;
+using Ledgerline.Application.Abstractions;
+
+namespace Ledgerline.Api;
+
+internal static class ApiServices
+{
+    /// <summary>Largest request body accepted; orders are a few hundred bytes.</summary>
+    public const long MaxRequestBodyBytes = 32 * 1024;
+
+    public static IServiceCollection AddApi(this IServiceCollection services)
+    {
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, HttpCurrentUser>();
+
+        services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+            context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier);
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+
+        services.ConfigureHttpJsonOptions(options =>
+        {
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+            // An unknown field is a client bug or a probe; refuse it rather than ignore it.
+            options.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
+        });
+
+        services.AddOpenApi("v1", options => options.AddDocumentTransformer((document, _, _) =>
+        {
+            document.Info.Title = "Ledgerline API";
+            document.Info.Version = "v1";
+            document.Info.Description = "Portfolios and orders. Errors are RFC 9457 problem details with a stable code.";
+            return Task.CompletedTask;
+        }));
+
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapApiV1(this IEndpointRouteBuilder app)
+    {
+        app.MapGroup("/api/v1")
+            .MapPortfolios()
+            .MapOrders();
+        return app;
+    }
+}
