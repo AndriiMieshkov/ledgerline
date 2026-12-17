@@ -14,12 +14,16 @@ public interface IPortfolioRepository
 public interface IOrderRepository
 {
     /// <summary>
-    /// Loads an order for change. When <paramref name="expectedVersion"/> is given, saving fails with
-    /// <see cref="ConcurrencyConflictException"/> if someone else changed the order since that version.
+    /// Loads an order for change. Throws <see cref="ConcurrencyConflictException"/> when the stored
+    /// version differs from <paramref name="expectedVersion"/>; a change between load and save is
+    /// caught by the row version when saving.
     /// </summary>
-    Task<Order?> GetAsync(OrderId id, byte[]? expectedVersion, CancellationToken cancellationToken);
+    Task<Order?> GetAsync(OrderId id, byte[] expectedVersion, CancellationToken cancellationToken);
 
     void Add(Order order);
+
+    /// <summary>The order's current row version; read after saving to return it to the client.</summary>
+    byte[] GetVersion(Order order);
 }
 
 public interface IInstrumentRepository
