@@ -8,7 +8,12 @@ namespace Ledgerline.Application.Orders;
 
 /// <param name="OrderId">The order to cancel.</param>
 /// <param name="Version">The version the client last saw; a different stored version means 409.</param>
-public sealed record CancelOrderCommand(Guid OrderId, string Version) : ICommand<OrderDto>;
+public sealed record CancelOrderCommand(Guid OrderId, string Version) : ICommand<OrderDto>, IAuditedCommand
+{
+    public string AuditEntityType => "Order";
+
+    public string AuditEntityId => OrderId.ToString();
+}
 
 internal sealed class CancelOrderValidator : AbstractValidator<CancelOrderCommand>
 {

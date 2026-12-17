@@ -17,6 +17,14 @@ public interface IIdempotentCommand
     string IdempotencyScope { get; }
 }
 
+/// <summary>A command whose failed attempts are audited against this target.</summary>
+public interface IAuditedCommand
+{
+    string AuditEntityType { get; }
+
+    string AuditEntityId { get; }
+}
+
 public interface ICommandHandler<in TCommand, TResponse>
     where TCommand : ICommand<TResponse>
 {

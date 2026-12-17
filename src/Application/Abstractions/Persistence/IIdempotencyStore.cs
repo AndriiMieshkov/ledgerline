@@ -10,7 +10,7 @@ public interface IIdempotencyStore
     /// </summary>
     Task<IdempotencyRecord?> TryClaimAsync(string scope, string key, string requestHash, CancellationToken cancellationToken);
 
-    /// <summary>Stores the outcome for the claimed key; saved with the rest of the unit of work.</summary>
+    /// <summary>Stores the outcome for the claimed key. Saved inside the current transaction.</summary>
     Task CompleteAsync(string scope, string key, string responseJson, CancellationToken cancellationToken);
 }
 

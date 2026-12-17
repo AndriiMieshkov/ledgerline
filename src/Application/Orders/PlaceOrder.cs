@@ -17,10 +17,16 @@ public sealed record PlaceOrderCommand(
     OrderType Type,
     int Quantity,
     decimal? LimitPrice,
-    [property: JsonIgnore] string IdempotencyKey) : ICommand<OrderDto>, IIdempotentCommand
+    [property: JsonIgnore] string IdempotencyKey) : ICommand<OrderDto>, IIdempotentCommand, IAuditedCommand
 {
     [JsonIgnore]
     public string IdempotencyScope => "orders.place";
+
+    [JsonIgnore]
+    public string AuditEntityType => "Portfolio";
+
+    [JsonIgnore]
+    public string AuditEntityId => PortfolioId.ToString();
 }
 
 internal sealed class PlaceOrderValidator : AbstractValidator<PlaceOrderCommand>
