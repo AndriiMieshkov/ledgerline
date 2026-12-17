@@ -17,6 +17,8 @@ csharp_style_var_when_type_is_apparent = true:suggestion
 csharp_prefer_braces = true:warning
 dotnet_style_readonly_field = true:warning
 dotnet_diagnostic.IDE0005.severity = warning
+# C# only: names that clash with VB keywords (Error, Step) are fine.
+dotnet_diagnostic.CA1716.severity = none
 
 # EF Core migrations are generated; analyzers and style rules skip them.
 [src/Infrastructure/Persistence/Migrations/**.cs]
