@@ -16,7 +16,7 @@ internal static class ApiServices
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
-            context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier);
+            context.ProblemDetails.Extensions["correlationId"] = context.HttpContext.TraceIdentifier);
         services.AddExceptionHandler<GlobalExceptionHandler>();
 
         services.ConfigureHttpJsonOptions(options =>
