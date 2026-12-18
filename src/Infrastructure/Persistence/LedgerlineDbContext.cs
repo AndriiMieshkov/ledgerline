@@ -4,13 +4,16 @@ using Ledgerline.Domain.Instruments;
 using Ledgerline.Domain.Orders;
 using Ledgerline.Domain.Portfolios;
 using Ledgerline.Domain.Primitives;
+using Ledgerline.Infrastructure.Identity;
+using Ledgerline.Infrastructure.Persistence.Configurations;
 using Ledgerline.Infrastructure.Persistence.Converters;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ledgerline.Infrastructure.Persistence;
 
 public sealed class LedgerlineDbContext(DbContextOptions<LedgerlineDbContext> options, IDomainEventDispatcher dispatcher)
-    : DbContext(options)
+    : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<Portfolio> Portfolios => Set<Portfolio>();
 
@@ -19,6 +22,8 @@ public sealed class LedgerlineDbContext(DbContextOptions<LedgerlineDbContext> op
     public DbSet<Instrument> Instruments => Set<Instrument>();
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+
+    internal DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     private const int MaxDispatchRounds = 5;
     private int _dispatchRound;
@@ -72,10 +77,12 @@ public sealed class LedgerlineDbContext(DbContextOptions<LedgerlineDbContext> op
     public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
         throw new NotSupportedException("Use SaveChangesAsync so domain events are dispatched.");
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        ArgumentNullException.ThrowIfNull(modelBuilder);
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(LedgerlineDbContext).Assembly);
+        ArgumentNullException.ThrowIfNull(builder);
+        base.OnModelCreating(builder);
+        IdentitySchema.Configure(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(LedgerlineDbContext).Assembly);
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
