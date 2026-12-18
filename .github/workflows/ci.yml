@@ -52,6 +52,7 @@ jobs:
       # Placeholders so Compose can interpolate the file; nothing connects to a database here.
       MSSQL_SA_PASSWORD: ci-placeholder
       APP_DB_PASSWORD: ci-placeholder
+      JWT_SIGNING_KEY: ci-placeholder
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker compose config --quiet

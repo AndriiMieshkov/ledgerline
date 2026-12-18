@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
+using Ledgerline.Application.Abstractions;
 using Ledgerline.Application.Abstractions.Messaging;
 using Ledgerline.Application.Abstractions.Persistence;
 using Ledgerline.Application.Common;
@@ -52,12 +53,13 @@ internal sealed class PlaceOrderHandler(
     IInstrumentRepository instruments,
     IOrderRepository orders,
     IUnitOfWork unitOfWork,
+    ICurrentUser currentUser,
     TimeProvider clock) : ICommandHandler<PlaceOrderCommand, OrderDto>
 {
     public async Task<Result<OrderDto>> HandleAsync(PlaceOrderCommand command, CancellationToken cancellationToken)
     {
         var portfolio = await portfolios.GetAsync(new PortfolioId(command.PortfolioId), cancellationToken);
-        if (portfolio is null)
+        if (portfolio is null || !currentUser.CanChange(portfolio.OwnerId))
         {
             return ApplicationErrors.PortfolioNotFound;
         }

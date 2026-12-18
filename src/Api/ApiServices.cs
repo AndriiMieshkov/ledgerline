@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Ledgerline.Api.Auth;
 using Ledgerline.Api.Endpoints;
 using Ledgerline.Api.Http;
 using Ledgerline.Application.Abstractions;
@@ -10,10 +11,19 @@ internal static class ApiServices
     /// <summary>Largest request body accepted; orders are a few hundred bytes.</summary>
     public const long MaxRequestBodyBytes = 32 * 1024;
 
-    public static IServiceCollection AddApi(this IServiceCollection services)
+    public static IServiceCollection AddApi(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddAuth();
+        services.AddApiRateLimiting(configuration);
+        services.AddTrustedProxies(configuration);
+        services.AddCorsAllowlist(configuration);
+        services.AddHsts(hsts =>
+        {
+            hsts.MaxAge = TimeSpan.FromDays(365);
+            hsts.IncludeSubDomains = true;
+        });
 
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
         {
@@ -45,6 +55,7 @@ internal static class ApiServices
     public static IEndpointRouteBuilder MapApiV1(this IEndpointRouteBuilder app)
     {
         app.MapGroup("/api/v1")
+            .MapAuth()
             .MapPortfolios()
             .MapOrders();
         return app;

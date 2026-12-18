@@ -1,8 +1,11 @@
+using Ledgerline.Application.Abstractions.Identity;
 using Ledgerline.Application.Abstractions.Persistence;
+using Ledgerline.Infrastructure.Identity;
 using Ledgerline.Infrastructure.Persistence;
 using Ledgerline.Infrastructure.Persistence.Idempotency;
 using Ledgerline.Infrastructure.Persistence.Queries;
 using Ledgerline.Infrastructure.Persistence.Repositories;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +25,33 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(DatabaseOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<JwtOptions>, JwtOptionsValidator>();
+        services.AddSingleton<SigningKeyRing>();
+        services.AddSingleton<AccessTokenIssuer>();
+
+        services.AddIdentityCore<ApplicationUser>(identity =>
+            {
+                // Length over composition (NIST SP 800-63B), with a little composition as a floor.
+                identity.Password.RequiredLength = 12;
+                identity.Password.RequiredUniqueChars = 4;
+                identity.Password.RequireDigit = true;
+                identity.Password.RequireLowercase = true;
+                identity.Password.RequireUppercase = true;
+                identity.Password.RequireNonAlphanumeric = false;
+
+                identity.Lockout.AllowedForNewUsers = true;
+                identity.Lockout.MaxFailedAccessAttempts = 5;
+                identity.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+
+                identity.User.RequireUniqueEmail = true;
+            })
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<LedgerlineDbContext>();
+        services.AddScoped<IAuthService, AuthService>();
 
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddDbContext<LedgerlineDbContext>((provider, options) =>

@@ -60,6 +60,12 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       Database__ConnectionString: "Server=db,1433;Database=Ledgerline;User Id=ledgerline_app;Password=${APP_DB_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+      Jwt__ActiveKeyId: "k1"
+      Jwt__SigningKeys__0__Id: "k1"
+      Jwt__SigningKeys__0__Secret: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env (run scripts/init-env.sh)}
+      # nginx reaches the API over the Compose network; only it may set X-Forwarded-For.
+      ForwardedHeaders__KnownNetworks__0: "172.16.0.0/12"
+      ForwardedHeaders__KnownNetworks__1: "192.168.0.0/16"
     ports:
       - "127.0.0.1:8080:8080"
 

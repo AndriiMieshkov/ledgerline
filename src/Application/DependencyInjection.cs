@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddCommand<PlaceOrderCommand, OrderDto, PlaceOrderHandler>();
         services.AddCommand<CancelOrderCommand, OrderDto, CancelOrderHandler>();
 
+        services.AddQuery<ListPortfoliosQuery, IReadOnlyList<PortfolioDto>, ListPortfoliosHandler>();
         services.AddQuery<GetPortfolioQuery, PortfolioDto, GetPortfolioHandler>();
         services.AddQuery<GetOrderQuery, OrderDto, GetOrderHandler>();
         services.AddQuery<ListOrdersQuery, PagedList<OrderDto>, ListOrdersHandler>();

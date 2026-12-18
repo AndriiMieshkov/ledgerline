@@ -16,15 +16,15 @@ internal sealed class PortfolioRepository(LedgerlineDbContext context) : IPortfo
 
 internal sealed class OrderRepository(LedgerlineDbContext context) : IOrderRepository
 {
-    public async Task<Order?> GetAsync(OrderId id, byte[] expectedVersion, CancellationToken cancellationToken)
+    public Task<Order?> GetAsync(OrderId id, CancellationToken cancellationToken) =>
+        context.Orders.FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+
+    public void EnsureVersion(Order order, byte[] expectedVersion)
     {
-        var order = await context.Orders.FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
-        if (order is not null && !GetVersion(order).AsSpan().SequenceEqual(expectedVersion))
+        if (!GetVersion(order).AsSpan().SequenceEqual(expectedVersion))
         {
             throw new ConcurrencyConflictException("The order was changed since the version the client sent.");
         }
-
-        return order;
     }
 
     public void Add(Order order) => context.Orders.Add(order);

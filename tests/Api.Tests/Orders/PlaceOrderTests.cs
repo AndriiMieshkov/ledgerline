@@ -8,16 +8,14 @@ namespace Ledgerline.Api.Tests.Orders;
 
 public sealed class PlaceOrderTests(ApiFactory api)
 {
-    private readonly HttpClient _client = api.CreateClient();
-
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task Placing_an_order_returns_201_reserves_cash_and_audits_the_change()
     {
-        var portfolioId = await api.CreatePortfolioAsync(cash: 100_000m);
+        var (client, portfolioId) = await api.TraderWithPortfolioAsync(cash: 100_000m);
 
-        var response = await _client.PlaceAsync(OrderClient.LimitBuy(portfolioId, quantity: 10, limit: 420m), OrderClient.NewKey());
+        var response = await client.PlaceAsync(OrderClient.LimitBuy(portfolioId, quantity: 10, limit: 420m), OrderClient.NewKey());
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var order = await response.ReadOrderAsync();
@@ -25,7 +23,7 @@ public sealed class PlaceOrderTests(ApiFactory api)
         Assert.Equal((OrderStatus.Accepted, "MSFT", 10), (order.Status, order.Symbol, order.Quantity));
         Assert.False(string.IsNullOrEmpty(order.Version));
 
-        var portfolio = await _client.GetFromJsonAsync<PortfolioDto>($"/api/v1/portfolios/{portfolioId}", ApiFactory.Json, Ct);
+        var portfolio = await client.GetFromJsonAsync<PortfolioDto>($"/api/v1/portfolios/{portfolioId}", ApiFactory.Json, Ct);
         Assert.Equal(4_200m, portfolio!.ReservedCash.Amount);
         Assert.Equal(95_800m, portfolio.AvailableCash.Amount);
 
@@ -37,10 +35,10 @@ public sealed class PlaceOrderTests(ApiFactory api)
     [Fact]
     public async Task Limit_order_without_a_price_is_a_validation_problem()
     {
-        var portfolioId = await api.CreatePortfolioAsync();
+        var (client, portfolioId) = await api.TraderWithPortfolioAsync();
         var body = new { portfolioId, symbol = "MSFT", side = "Buy", type = "Limit", quantity = 1 };
 
-        var response = await _client.PlaceAsync(body, OrderClient.NewKey());
+        var response = await client.PlaceAsync(body, OrderClient.NewKey());
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.ReadProblemAsync();
@@ -51,7 +49,9 @@ public sealed class PlaceOrderTests(ApiFactory api)
     [Fact]
     public async Task Missing_idempotency_key_is_a_validation_problem()
     {
-        var response = await _client.PlaceAsync(OrderClient.LimitBuy(await api.CreatePortfolioAsync()), idempotencyKey: null);
+        var (client, portfolioId) = await api.TraderWithPortfolioAsync();
+
+        var response = await client.PlaceAsync(OrderClient.LimitBuy(portfolioId), idempotencyKey: null);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.True((await response.ReadProblemAsync()).GetProperty("errors").TryGetProperty("idempotencyKey", out _));
@@ -63,13 +63,14 @@ public sealed class PlaceOrderTests(ApiFactory api)
     [InlineData("""{"portfolioId":"7d0c0f4e-0000-0000-0000-000000000001","symbol":"MSFT","side":1,"type":"Market","quantity":1}""")] // numeric enum
     public async Task Malformed_bodies_are_rejected_with_400(string json)
     {
+        var (client, _) = await api.TraderWithPortfolioAsync();
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/orders")
         {
             Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
             Headers = { { "Idempotency-Key", OrderClient.NewKey() } },
         };
 
-        var response = await _client.SendAsync(request, Ct);
+        var response = await client.SendAsync(request, Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(0, await api.QueryAsync(db => db.Orders.CountAsync(o => o.PortfolioId == new Domain.Portfolios.PortfolioId(Guid.Parse("7d0c0f4e-0000-0000-0000-000000000001")), Ct)));
@@ -78,9 +79,9 @@ public sealed class PlaceOrderTests(ApiFactory api)
     [Fact]
     public async Task Breaking_a_business_rule_is_422_with_its_code_and_is_audited()
     {
-        var portfolioId = await api.CreatePortfolioAsync(cash: 1_000m);
+        var (client, portfolioId) = await api.TraderWithPortfolioAsync(cash: 1_000m);
 
-        var response = await _client.PlaceAsync(OrderClient.LimitBuy(portfolioId, quantity: 10, limit: 420m), OrderClient.NewKey());
+        var response = await client.PlaceAsync(OrderClient.LimitBuy(portfolioId, quantity: 10, limit: 420m), OrderClient.NewKey());
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         Assert.Equal("portfolio.insufficient_cash", (await response.ReadProblemAsync()).GetProperty("code").GetString());
@@ -94,7 +95,9 @@ public sealed class PlaceOrderTests(ApiFactory api)
     [Fact]
     public async Task Unknown_portfolio_is_404()
     {
-        var response = await _client.PlaceAsync(OrderClient.LimitBuy(Guid.NewGuid()), OrderClient.NewKey());
+        var (client, _) = await api.TraderWithPortfolioAsync();
+
+        var response = await client.PlaceAsync(OrderClient.LimitBuy(Guid.NewGuid()), OrderClient.NewKey());
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("portfolio.not_found", (await response.ReadProblemAsync()).GetProperty("code").GetString());

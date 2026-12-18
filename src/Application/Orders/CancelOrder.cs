@@ -1,4 +1,5 @@
 using FluentValidation;
+using Ledgerline.Application.Abstractions;
 using Ledgerline.Application.Abstractions.Messaging;
 using Ledgerline.Application.Abstractions.Persistence;
 using Ledgerline.Application.Common;
@@ -29,11 +30,12 @@ internal sealed class CancelOrderHandler(
     IOrderRepository orders,
     IPortfolioRepository portfolios,
     IUnitOfWork unitOfWork,
+    ICurrentUser currentUser,
     TimeProvider clock) : ICommandHandler<CancelOrderCommand, OrderDto>
 {
     public async Task<Result<OrderDto>> HandleAsync(CancelOrderCommand command, CancellationToken cancellationToken)
     {
-        var order = await orders.GetAsync(new OrderId(command.OrderId), Versions.TryDecode(command.Version)!, cancellationToken);
+        var order = await orders.GetAsync(new OrderId(command.OrderId), cancellationToken);
         if (order is null)
         {
             return ApplicationErrors.OrderNotFound;
@@ -41,6 +43,14 @@ internal sealed class CancelOrderHandler(
 
         var portfolio = await portfolios.GetAsync(order.PortfolioId, cancellationToken)
                         ?? throw new InvalidOperationException("An order without its portfolio breaks referential integrity.");
+
+        // Ownership before version: a stale version on someone else's order must not answer 409.
+        if (!currentUser.CanChange(portfolio.OwnerId))
+        {
+            return ApplicationErrors.OrderNotFound;
+        }
+
+        orders.EnsureVersion(order, Versions.TryDecode(command.Version)!);
 
         portfolio.CancelOrder(order, clock.GetUtcNow());
         await unitOfWork.SaveChangesAsync(cancellationToken);
