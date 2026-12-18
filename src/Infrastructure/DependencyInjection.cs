@@ -1,4 +1,5 @@
 using Ledgerline.Application.Abstractions.Persistence;
+using Ledgerline.Infrastructure.Identity;
 using Ledgerline.Infrastructure.Persistence;
 using Ledgerline.Infrastructure.Persistence.Idempotency;
 using Ledgerline.Infrastructure.Persistence.Queries;
@@ -22,6 +23,13 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(DatabaseOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<JwtOptions>, JwtOptionsValidator>();
+        services.AddSingleton<SigningKeyRing>();
+        services.AddSingleton<AccessTokenIssuer>();
 
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddDbContext<LedgerlineDbContext>((provider, options) =>
