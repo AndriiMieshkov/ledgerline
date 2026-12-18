@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Ledgerline.Api.Auth;
 using Ledgerline.Api.Endpoints;
 using Ledgerline.Api.Http;
 using Ledgerline.Application.Abstractions;
@@ -45,6 +46,7 @@ internal static class ApiServices
     public static IEndpointRouteBuilder MapApiV1(this IEndpointRouteBuilder app)
     {
         app.MapGroup("/api/v1")
+            .MapAuth()
             .MapPortfolios()
             .MapOrders();
         return app;
