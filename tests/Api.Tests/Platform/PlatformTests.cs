@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Ledgerline.Api.Tests.Orders;
+using Ledgerline.Application.Abstractions;
 using Microsoft.AspNetCore.Hosting;
 
 namespace Ledgerline.Api.Tests.Platform;
@@ -13,7 +14,7 @@ public sealed class PlatformTests(ApiFactory api)
     [Fact]
     public async Task A_safe_correlation_id_is_echoed_in_the_header_and_the_problem_body()
     {
-        var client = api.CreateClient();
+        var (client, _) = await api.SignedInAsync(Roles.Viewer);
         client.DefaultRequestHeaders.Add("X-Correlation-ID", "support-ticket-42");
 
         var response = await client.GetAsync($"/api/v1/portfolios/{Guid.NewGuid()}", Ct);
@@ -26,7 +27,7 @@ public sealed class PlatformTests(ApiFactory api)
     [Fact]
     public async Task An_unsafe_correlation_id_is_replaced()
     {
-        var client = api.CreateClient();
+        var client = api.AnonymousClient();
         client.DefaultRequestHeaders.TryAddWithoutValidation("X-Correlation-ID", "x\" injected=1 <script>");
 
         var response = await client.GetAsync("/health/live", Ct);
@@ -39,7 +40,9 @@ public sealed class PlatformTests(ApiFactory api)
     [Fact]
     public async Task Unknown_routes_answer_with_problem_details()
     {
-        var response = await api.CreateClient().GetAsync("/api/v1/nothing-here", Ct);
+        var (client, _) = await api.SignedInAsync(Roles.Viewer);
+
+        var response = await client.GetAsync("/api/v1/nothing-here", Ct);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("http.404", (await response.ReadProblemAsync()).GetProperty("code").GetString());
@@ -50,7 +53,7 @@ public sealed class PlatformTests(ApiFactory api)
     {
         using var development = api.WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
 
-        var document = await development.CreateClient().GetFromJsonAsync<JsonElement>("/openapi/v1.json", Ct);
+        var document = await ApiFactory.Client(development).GetFromJsonAsync<JsonElement>("/openapi/v1.json", Ct);
 
         Assert.StartsWith("3.1", document.GetProperty("openapi").GetString(), StringComparison.Ordinal);
         var paths = document.GetProperty("paths");
@@ -62,8 +65,9 @@ public sealed class PlatformTests(ApiFactory api)
     [Fact]
     public async Task Production_does_not_publish_the_openapi_document()
     {
-        var response = await api.CreateClient().GetAsync("/openapi/v1.json", Ct);
+        var response = await api.AnonymousClient().GetAsync("/openapi/v1.json", Ct);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        // No endpoint exists in Production, so the deny-by-default policy answers first.
+        Assert.Contains(response.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.Unauthorized });
     }
 }

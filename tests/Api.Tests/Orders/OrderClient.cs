@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Ledgerline.Application.Abstractions;
 using Ledgerline.Application.Common;
 
 namespace Ledgerline.Api.Tests.Orders;
@@ -37,4 +38,11 @@ internal static class OrderClient
     }
 
     public static string NewKey() => $"test-{Guid.NewGuid():N}";
+
+    /// <summary>A signed-in trader and a portfolio they own.</summary>
+    public static async Task<(HttpClient Client, Guid PortfolioId)> TraderWithPortfolioAsync(this ApiFactory api, decimal cash = 100_000m)
+    {
+        var (client, user) = await api.SignedInAsync(Roles.Trader);
+        return (client, await api.CreatePortfolioAsync(user.Id, cash));
+    }
 }
