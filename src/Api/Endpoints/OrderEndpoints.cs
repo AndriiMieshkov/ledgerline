@@ -20,6 +20,7 @@ internal static class OrderEndpoints
 
         orders.MapPost("/", PlaceAsync)
             .RequireAuthorization(Policies.Trade)
+            .RequireRateLimiting(RateLimiting.Orders)
             .WithName("PlaceOrder")
             .WithSummary("Place an order. Retries with the same Idempotency-Key and body return the first response.")
             .Produces<OrderDto>(StatusCodes.Status201Created)

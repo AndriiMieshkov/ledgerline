@@ -30,13 +30,16 @@ internal static class AuthEndpoints
         var auth = api.MapGroup("/auth").WithTags("Auth").AllowAnonymous();
 
         auth.MapPost("/login", LoginAsync)
+            .RequireRateLimiting(RateLimiting.Login)
             .WithName("Login")
             .WithSummary("Sign in. Returns an access token and sets the refresh cookie.")
             .Produces<AccessTokenResponse>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         auth.MapPost("/refresh", RefreshAsync)
+            .RequireRateLimiting(RateLimiting.Refresh)
             .WithName("Refresh")
             .WithSummary($"Rotate the refresh cookie and get a new access token. Requires the {CsrfHeader} header.")
             .Produces<AccessTokenResponse>()
@@ -44,6 +47,7 @@ internal static class AuthEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         auth.MapPost("/logout", LogoutAsync)
+            .RequireRateLimiting(RateLimiting.Refresh)
             .WithName("Logout")
             .WithSummary($"Revoke the session and clear the refresh cookie. Requires the {CsrfHeader} header.")
             .Produces(StatusCodes.Status204NoContent)

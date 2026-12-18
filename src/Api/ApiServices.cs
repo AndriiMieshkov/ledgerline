@@ -11,11 +11,13 @@ internal static class ApiServices
     /// <summary>Largest request body accepted; orders are a few hundred bytes.</summary>
     public const long MaxRequestBodyBytes = 32 * 1024;
 
-    public static IServiceCollection AddApi(this IServiceCollection services)
+    public static IServiceCollection AddApi(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
         services.AddAuth();
+        services.AddApiRateLimiting(configuration);
+        services.AddTrustedProxies(configuration);
 
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
         {
