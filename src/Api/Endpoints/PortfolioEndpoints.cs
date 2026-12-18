@@ -1,3 +1,4 @@
+using Ledgerline.Api.Auth;
 using Ledgerline.Api.Http;
 using Ledgerline.Application.Abstractions.Messaging;
 using Ledgerline.Application.Common;
@@ -11,11 +12,13 @@ internal static class PortfolioEndpoints
 {
     public static RouteGroupBuilder MapPortfolios(this RouteGroupBuilder api)
     {
-        var portfolios = api.MapGroup("/portfolios").WithTags("Portfolios");
+        var portfolios = api.MapGroup("/portfolios").WithTags("Portfolios").RequireAuthorization(Policies.ReadPortfolios);
 
         portfolios.MapGet("/{portfolioId:guid}", GetAsync)
             .WithName("GetPortfolio")
             .Produces<PortfolioDto>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         portfolios.MapGet("/{portfolioId:guid}/orders", ListOrdersAsync)
@@ -23,6 +26,8 @@ internal static class PortfolioEndpoints
             .WithSummary("Orders of a portfolio, newest first.")
             .Produces<PagedList<OrderDto>>()
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return api;

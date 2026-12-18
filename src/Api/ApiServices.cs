@@ -15,6 +15,7 @@ internal static class ApiServices
     {
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddAuth();
 
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
         {

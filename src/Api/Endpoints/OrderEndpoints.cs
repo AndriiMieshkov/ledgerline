@@ -1,3 +1,4 @@
+using Ledgerline.Api.Auth;
 using Ledgerline.Api.Contracts;
 using Ledgerline.Api.Http;
 using Ledgerline.Application.Abstractions;
@@ -18,24 +19,33 @@ internal static class OrderEndpoints
         var orders = api.MapGroup("/orders").WithTags("Orders");
 
         orders.MapPost("/", PlaceAsync)
+            .RequireAuthorization(Policies.Trade)
             .WithName("PlaceOrder")
             .WithSummary("Place an order. Retries with the same Idempotency-Key and body return the first response.")
             .Produces<OrderDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         orders.MapGet("/{orderId:guid}", GetAsync)
+            .RequireAuthorization(Policies.ReadPortfolios)
             .WithName("GetOrder")
             .Produces<OrderDto>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         orders.MapPost("/{orderId:guid}/cancel", CancelAsync)
+            .RequireAuthorization(Policies.Trade)
             .WithName("CancelOrder")
             .WithSummary("Cancel an open order. Send the version from the last read; a stale version returns 409.")
             .Produces<OrderDto>()
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
