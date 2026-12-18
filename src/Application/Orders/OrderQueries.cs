@@ -1,4 +1,5 @@
 using FluentValidation;
+using Ledgerline.Application.Abstractions;
 using Ledgerline.Application.Abstractions.Messaging;
 using Ledgerline.Application.Abstractions.Persistence;
 using Ledgerline.Application.Common;
@@ -8,10 +9,12 @@ namespace Ledgerline.Application.Orders;
 
 public sealed record GetOrderQuery(Guid OrderId) : IQuery<OrderDto>;
 
-internal sealed class GetOrderHandler(IOrderQueries queries) : IQueryHandler<GetOrderQuery, OrderDto>
+internal sealed class GetOrderHandler(IOrderQueries queries, ICurrentUser currentUser) : IQueryHandler<GetOrderQuery, OrderDto>
 {
     public async Task<Result<OrderDto>> HandleAsync(GetOrderQuery query, CancellationToken cancellationToken) =>
-        await queries.GetAsync(query.OrderId, cancellationToken) is { } order ? order : ApplicationErrors.OrderNotFound;
+        await queries.GetAsync(query.OrderId, currentUser.ReadScope(), cancellationToken) is { } order
+            ? order
+            : ApplicationErrors.OrderNotFound;
 }
 
 public sealed record ListOrdersQuery(Guid PortfolioId, OrderStatus? Status, int Page = 1, int PageSize = 20)
@@ -31,10 +34,10 @@ internal sealed class ListOrdersValidator : AbstractValidator<ListOrdersQuery>
     }
 }
 
-internal sealed class ListOrdersHandler(IOrderQueries queries) : IQueryHandler<ListOrdersQuery, PagedList<OrderDto>>
+internal sealed class ListOrdersHandler(IOrderQueries queries, ICurrentUser currentUser) : IQueryHandler<ListOrdersQuery, PagedList<OrderDto>>
 {
     public async Task<Result<PagedList<OrderDto>>> HandleAsync(ListOrdersQuery query, CancellationToken cancellationToken) =>
-        await queries.ListAsync(query.PortfolioId, query.Status, query.Page, query.PageSize, cancellationToken) is { } page
+        await queries.ListAsync(query.PortfolioId, currentUser.ReadScope(), query.Status, query.Page, query.PageSize, cancellationToken) is { } page
             ? page
             : ApplicationErrors.PortfolioNotFound;
 }

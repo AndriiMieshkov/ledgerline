@@ -14,6 +14,13 @@ internal static class PortfolioEndpoints
     {
         var portfolios = api.MapGroup("/portfolios").WithTags("Portfolios").RequireAuthorization(Policies.ReadPortfolios);
 
+        portfolios.MapGet("/", ListAsync)
+            .WithName("ListPortfolios")
+            .WithSummary("The caller's portfolios (every portfolio for an admin).")
+            .Produces<IReadOnlyList<PortfolioDto>>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
         portfolios.MapGet("/{portfolioId:guid}", GetAsync)
             .WithName("GetPortfolio")
             .Produces<PortfolioDto>()
@@ -31,6 +38,13 @@ internal static class PortfolioEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return api;
+    }
+
+    private static async Task<IResult> ListAsync(
+        IQueryHandler<ListPortfoliosQuery, IReadOnlyList<PortfolioDto>> handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new ListPortfoliosQuery(), cancellationToken);
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error!.ToProblem();
     }
 
     private static async Task<IResult> GetAsync(

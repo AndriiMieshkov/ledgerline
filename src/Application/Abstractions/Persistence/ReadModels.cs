@@ -3,16 +3,22 @@ using Ledgerline.Domain.Orders;
 
 namespace Ledgerline.Application.Abstractions.Persistence;
 
-/// <summary>Read side (CQRS-lite): untracked queries that return DTOs directly.</summary>
+/// <summary>
+/// Read side (CQRS-lite): untracked queries that return DTOs directly. <c>ownerId</c> restricts the
+/// result to one owner's portfolios; <c>null</c> means no restriction (admins).
+/// </summary>
 public interface IPortfolioQueries
 {
-    Task<PortfolioDto?> GetAsync(Guid portfolioId, CancellationToken cancellationToken);
+    Task<PortfolioDto?> GetAsync(Guid portfolioId, string? ownerId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<PortfolioDto>> ListAsync(string? ownerId, CancellationToken cancellationToken);
 }
 
 public interface IOrderQueries
 {
-    Task<OrderDto?> GetAsync(Guid orderId, CancellationToken cancellationToken);
+    Task<OrderDto?> GetAsync(Guid orderId, string? ownerId, CancellationToken cancellationToken);
 
-    /// <summary>Returns <c>null</c> when the portfolio does not exist; newest orders first.</summary>
-    Task<PagedList<OrderDto>?> ListAsync(Guid portfolioId, OrderStatus? status, int page, int pageSize, CancellationToken cancellationToken);
+    /// <summary>Returns <c>null</c> when the portfolio does not exist or is not visible; newest orders first.</summary>
+    Task<PagedList<OrderDto>?> ListAsync(
+        Guid portfolioId, string? ownerId, OrderStatus? status, int page, int pageSize, CancellationToken cancellationToken);
 }

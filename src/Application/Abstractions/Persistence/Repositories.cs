@@ -13,12 +13,13 @@ public interface IPortfolioRepository
 
 public interface IOrderRepository
 {
+    Task<Order?> GetAsync(OrderId id, CancellationToken cancellationToken);
+
     /// <summary>
-    /// Loads an order for change. Throws <see cref="ConcurrencyConflictException"/> when the stored
-    /// version differs from <paramref name="expectedVersion"/>; a change between load and save is
-    /// caught by the row version when saving.
+    /// Throws <see cref="ConcurrencyConflictException"/> when the stored version differs from the one
+    /// the client sent; a change between this check and the save is caught by the row version.
     /// </summary>
-    Task<Order?> GetAsync(OrderId id, byte[] expectedVersion, CancellationToken cancellationToken);
+    void EnsureVersion(Order order, byte[] expectedVersion);
 
     void Add(Order order);
 
