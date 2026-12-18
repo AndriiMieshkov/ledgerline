@@ -18,6 +18,12 @@ internal static class ApiServices
         services.AddAuth();
         services.AddApiRateLimiting(configuration);
         services.AddTrustedProxies(configuration);
+        services.AddCorsAllowlist(configuration);
+        services.AddHsts(hsts =>
+        {
+            hsts.MaxAge = TimeSpan.FromDays(365);
+            hsts.IncludeSubDomains = true;
+        });
 
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
         {
