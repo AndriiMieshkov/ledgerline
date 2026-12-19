@@ -20,6 +20,16 @@ docker compose up --build
 | http://localhost:8080/health/live | API liveness |
 | http://localhost:8080/health/ready | API readiness, includes the database |
 
+Sign in at http://localhost:4200 with a demo account (Development only, seeded on start):
+
+| Email | Role | Can |
+|---|---|---|
+| `viewer@demo.ledgerline.dev` | viewer | read own portfolio |
+| `trader@demo.ledgerline.dev` | trader | read and trade own portfolio |
+| `admin@demo.ledgerline.dev` | admin | read every portfolio |
+
+Password for all three: `Ledgerline-demo-2026`.
+
 The first start takes a minute or two while SQL Server initialises. Compose then runs two one-shot
 steps before the API: `db-init` creates the least-privilege `ledgerline_app` login, and `migrate`
 applies EF Core migrations. The API never migrates the database itself.
@@ -75,6 +85,16 @@ dotnet user-secrets --project src/Api set "Cors:AllowedOrigins:0" "http://localh
 dotnet run --project src/Api
 ```
 
+Web app against the API on your machine (the dev server proxies `/api` to `localhost:8080`):
+
+```sh
+cd web && npm start                    # http://localhost:4200
+npm run api:generate                   # after an API change: regenerate the typed client
+```
+
+The OpenAPI document is rewritten in `docs/openapi/` on every `dotnet build`; CI fails if it or
+the generated client is out of date.
+
 Enable the secret-scanning pre-commit hook once per clone: `git config core.hooksPath .githooks`.
 
 ## Layout
@@ -85,7 +105,8 @@ src/Application      use cases, depends on Domain only
 src/Infrastructure   SQL Server, EF Core, adapters
 src/Api              HTTP endpoints and the composition root
 tests/               architecture, unit and integration tests
-web/                 Angular 22 app (standalone, zoneless, strict)
+web/                 Angular 22 app (standalone, zoneless, strict, Signal Forms, NgRx SignalStore)
+docs/openapi/        OpenAPI 3.1 document the web client is generated from
 db/init/             database bootstrap run by Compose
 docs/adr/            architecture decision records
 ```

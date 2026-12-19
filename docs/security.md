@@ -41,12 +41,24 @@ the IDOR tests, refresh reuse, lockout, and token expiry, tampering and key rota
 | API responses: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`. | `SecurityHeadersMiddleware` |
 | The SPA (nginx): `script-src 'self'` with no inline scripts; Angular's critical-CSS inlining is off because it relies on an inline event handler. Styles still allow `'unsafe-inline'` for Angular's runtime component styles. | `web/nginx.conf`, `web/angular.json` |
 
+## Web app (day 5)
+
+| Decision | Where |
+|---|---|
+| The access token lives in the `SessionStore` (memory) only; a lint rule bans `localStorage` and `sessionStorage`, and a test checks nothing token-like is stored. | `web/src/app/core/auth`, `eslint.config.js` |
+| Refresh is single-flight: parallel 401s share one refresh call, so the refresh token is never presented twice. A request is retried once at most. | `session-refresher.ts`, `auth.interceptor.ts` |
+| `bypassSecurityTrust*` is banned by lint; templates contain no inline scripts, so `script-src 'self'` holds. | `eslint.config.js` |
+| `returnUrl` after sign-in must be an in-app path (no `//host` or absolute URLs), so sign-in cannot be used as an open redirect. | `safeReturnUrl` |
+| Route guards and role-based navigation are convenience; the API enforces the same rules. | `auth.guards.ts` |
+| Demo accounts exist only when the Development configuration enables them; Production has no flag and no password. | `DemoData`, `appsettings.Development.json` |
+| `npm audit --audit-level=high` fails CI. | `.github/workflows/ci.yml` |
+
 ## Input, errors and logs (day 3)
 
 | Decision | Where |
 |---|---|
 | Request bodies capped at 32 KB. | `Program.cs` |
-| Explicit request DTOs with `required` members; unknown JSON fields and numeric enums rejected (no mass assignment, no silent defaults). | `Api/Contracts`, `ApiServices` |
+| Explicit request DTOs with `required` members; unknown JSON fields, numeric enums and numbers sent as strings rejected (no mass assignment, no silent defaults). | `Api/Contracts`, `ApiServices` |
 | Problem details with a stable code for every error; a 500 says only "unexpected error" and the correlation id. | `ProblemMapping`, `GlobalExceptionHandler` |
 | Logs mask any property named like a password, token, secret, cookie, authorisation header, key or connection string, at any depth; request bodies are never logged. | `SensitiveDataMasking` |
 | Caller-supplied correlation ids are accepted only if short and made of safe characters. | `CorrelationIdMiddleware` |
