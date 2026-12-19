@@ -39,6 +39,8 @@ internal static class ApiServices
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
             // An unknown field is a client bug or a probe; refuse it rather than ignore it.
             options.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
+            // Numbers are numbers: "10" is not a quantity. Also keeps the OpenAPI types exact.
+            options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
         });
 
         services.AddOpenApi("v1", options => options.AddDocumentTransformer((document, _, _) =>

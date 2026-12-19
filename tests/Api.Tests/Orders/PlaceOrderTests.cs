@@ -61,6 +61,7 @@ public sealed class PlaceOrderTests(ApiFactory api)
     [InlineData("""{"portfolioId":"7d0c0f4e-0000-0000-0000-000000000001","symbol":"MSFT","type":"Market","quantity":1}""")] // side missing
     [InlineData("""{"portfolioId":"7d0c0f4e-0000-0000-0000-000000000001","symbol":"MSFT","side":"Buy","type":"Market","quantity":1,"status":"Filled"}""")] // unknown field
     [InlineData("""{"portfolioId":"7d0c0f4e-0000-0000-0000-000000000001","symbol":"MSFT","side":1,"type":"Market","quantity":1}""")] // numeric enum
+    [InlineData("""{"portfolioId":"7d0c0f4e-0000-0000-0000-000000000001","symbol":"MSFT","side":"Buy","type":"Market","quantity":"1"}""")] // quoted number
     public async Task Malformed_bodies_are_rejected_with_400(string json)
     {
         var (client, _) = await api.TraderWithPortfolioAsync();
