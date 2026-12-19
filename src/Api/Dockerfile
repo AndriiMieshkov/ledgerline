@@ -12,7 +12,7 @@ COPY src/Api/Ledgerline.Api.csproj src/Api/packages.lock.json src/Api/
 RUN dotnet restore src/Api/Ledgerline.Api.csproj --locked-mode
 
 COPY src/ src/
-RUN dotnet publish src/Api/Ledgerline.Api.csproj -c Release -o /app --no-restore
+RUN dotnet publish src/Api/Ledgerline.Api.csproj -c Release -o /app --no-restore -p:OpenApiGenerateDocuments=false
 
 # Migration bundle: a single executable that applies pending migrations, run once by Compose
 # before the API starts. The API itself never migrates the database.

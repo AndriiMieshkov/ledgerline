@@ -10,6 +10,11 @@ using Serilog.Formatting.Compact;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (BuildTimeOpenApi.IsRunning)
+{
+    builder.Configuration.AddInMemoryCollection(BuildTimeOpenApi.PlaceholderSettings);
+}
+
 builder.Services.AddSerilog((services, logger) =>
 {
     logger.ReadFrom.Configuration(builder.Configuration)
@@ -40,7 +45,7 @@ builder.Services
 var app = builder.Build();
 
 // Demo accounts exist only in Development; see appsettings.Development.json.
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() && !BuildTimeOpenApi.IsRunning)
 {
     await app.Services.SeedDemoDataAsync();
 }
