@@ -1,7 +1,21 @@
 <header class="shell-header">
-  <span class="brand">{{ title }}</span>
+  <a class="brand" routerLink="/">Ledgerline</a>
+
+  @if (session.isSignedIn()) {
+    <nav aria-label="Main">
+      @for (item of navigation(); track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active">{{ item.label }}</a>
+      }
+    </nav>
+    <div class="account">
+      <span class="email">{{ session.user()?.email }}</span>
+      <button type="button" (click)="signOut()">Sign out</button>
+    </div>
+  }
 </header>
 
 <main class="shell-main">
   <router-outlet />
 </main>
+
+<app-toast-outlet />

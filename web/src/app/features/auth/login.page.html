@@ -1,0 +1,27 @@
+<form class="card" [formRoot]="loginForm" novalidate>
+  <h1>Sign in</h1>
+
+  <div class="field">
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" [formField]="loginForm.email" />
+    @if (loginForm.email().touched() && loginForm.email().invalid()) {
+      <p class="field-error">{{ loginForm.email().errors()[0]?.message }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" [formField]="loginForm.password" />
+    @if (loginForm.password().touched() && loginForm.password().invalid()) {
+      <p class="field-error">{{ loginForm.password().errors()[0]?.message }}</p>
+    }
+  </div>
+
+  @if (failure(); as message) {
+    <p class="form-error" role="alert">{{ message }}</p>
+  }
+
+  <button type="submit" class="primary" [disabled]="loginForm().submitting()">
+    {{ loginForm().submitting() ? 'Signing in…' : 'Sign in' }}
+  </button>
+</form>
