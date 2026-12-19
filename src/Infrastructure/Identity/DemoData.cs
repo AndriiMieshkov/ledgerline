@@ -42,6 +42,12 @@ public static class DemoData
         var db = scope.ServiceProvider.GetRequiredService<LedgerlineDbContext>();
         var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
 
+        // Several instances may start at once; an application lock makes them seed one after another.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            "EXEC sp_getapplock @Resource = N'ledgerline-demo-seed', @LockMode = N'Exclusive', @LockOwner = N'Transaction'",
+            cancellationToken);
+
         foreach (var role in Roles.All)
         {
             var user = await EnsureUserAsync(users, $"{role}@{Domain}", options.Password, role);
@@ -53,6 +59,7 @@ public static class DemoData
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static async Task<ApplicationUser> EnsureUserAsync(UserManager<ApplicationUser> users, string email, string password, string role)
