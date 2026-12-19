@@ -52,6 +52,7 @@ public static class DependencyInjection
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<LedgerlineDbContext>();
         services.AddScoped<IAuthService, AuthService>();
+        services.Configure<DemoDataOptions>(configuration.GetSection(DemoDataOptions.SectionName));
 
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddDbContext<LedgerlineDbContext>((provider, options) =>

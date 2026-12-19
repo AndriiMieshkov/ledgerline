@@ -3,11 +3,17 @@ using Ledgerline.Api.Http;
 using Ledgerline.Api.Logging;
 using Ledgerline.Application;
 using Ledgerline.Infrastructure;
+using Ledgerline.Infrastructure.Identity;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 using Serilog.Formatting.Compact;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (BuildTimeOpenApi.IsRunning)
+{
+    builder.Configuration.AddInMemoryCollection(BuildTimeOpenApi.PlaceholderSettings);
+}
 
 builder.Services.AddSerilog((services, logger) =>
 {
@@ -37,6 +43,12 @@ builder.Services
     .AddApi(builder.Configuration);
 
 var app = builder.Build();
+
+// Demo accounts exist only in Development; see appsettings.Development.json.
+if (app.Environment.IsDevelopment() && !BuildTimeOpenApi.IsRunning)
+{
+    await app.Services.SeedDemoDataAsync();
+}
 
 app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment())

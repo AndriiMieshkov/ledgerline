@@ -25,6 +25,8 @@ jobs:
           cache-dependency-path: '**/packages.lock.json'
       - run: dotnet restore Ledgerline.slnx --locked-mode
       - run: dotnet build Ledgerline.slnx --no-restore --configuration Release
+      - name: OpenAPI document is up to date
+        run: git diff --exit-code -- docs/openapi || (echo "::error::Run dotnet build and commit docs/openapi" && exit 1)
       - run: dotnet test --solution Ledgerline.slnx --no-build --configuration Release
 
   web:
@@ -41,6 +43,10 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - name: Dependencies have no high-severity advisories
+        run: npm audit --audit-level=high
+      - name: Generated API client matches the OpenAPI document
+        run: npm run api:check || (echo "::error::Run npm run api:generate and commit the client" && exit 1)
       - run: npm run lint
       - run: npm test -- --watch=false
       - run: npm run build
