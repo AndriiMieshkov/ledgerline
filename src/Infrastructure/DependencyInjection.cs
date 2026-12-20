@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IPortfolioQueries, PortfolioQueries>();
         services.AddScoped<IOrderQueries, OrderQueries>();
+        services.AddScoped<IInstrumentQueries, InstrumentQueries>();
 
         services.AddHealthChecks()
             .AddCheck<SqlServerHealthCheck>("sqlserver", tags: [HealthCheckTags.Ready]);

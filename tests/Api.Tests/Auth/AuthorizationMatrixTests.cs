@@ -11,7 +11,7 @@ namespace Ledgerline.Api.Tests.Auth;
 /// </summary>
 public sealed class AuthorizationMatrixTests(ApiFactory api)
 {
-    public enum Endpoint { ListPortfolios, GetPortfolio, ListOrders, GetOrder, PlaceOrder, CancelOrder }
+    public enum Endpoint { ListPortfolios, GetPortfolio, ListOrders, GetOrder, PlaceOrder, CancelOrder, ListInstruments }
 
     private const string Anonymous = "anonymous";
 
@@ -46,6 +46,11 @@ public sealed class AuthorizationMatrixTests(ApiFactory api)
         { Endpoint.CancelOrder, Roles.Viewer, HttpStatusCode.Forbidden },
         { Endpoint.CancelOrder, Roles.Trader, HttpStatusCode.OK },
         { Endpoint.CancelOrder, Roles.Admin, HttpStatusCode.Forbidden },
+
+        { Endpoint.ListInstruments, Anonymous, HttpStatusCode.Unauthorized },
+        { Endpoint.ListInstruments, Roles.Viewer, HttpStatusCode.OK },
+        { Endpoint.ListInstruments, Roles.Trader, HttpStatusCode.OK },
+        { Endpoint.ListInstruments, Roles.Admin, HttpStatusCode.OK },
     };
 
     [Theory]
@@ -104,6 +109,7 @@ public sealed class AuthorizationMatrixTests(ApiFactory api)
             Endpoint.GetOrder => client.GetAsync($"/api/v1/orders/{orderId}", ct),
             Endpoint.PlaceOrder => client.PlaceAsync(OrderClient.LimitBuy(portfolioId, quantity: 1), OrderClient.NewKey()),
             Endpoint.CancelOrder => client.PostAsync($"/api/v1/orders/{orderId}/cancel", ApiFactory.Body(new { version }), ct),
+            Endpoint.ListInstruments => client.GetAsync("/api/v1/instruments", ct),
             _ => throw new ArgumentOutOfRangeException(nameof(endpoint)),
         };
     }

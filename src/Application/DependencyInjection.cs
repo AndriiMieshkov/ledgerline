@@ -3,6 +3,7 @@ using Ledgerline.Application.Abstractions;
 using Ledgerline.Application.Abstractions.Messaging;
 using Ledgerline.Application.Abstractions.Persistence;
 using Ledgerline.Application.Common;
+using Ledgerline.Application.Instruments;
 using Ledgerline.Application.Orders;
 using Ledgerline.Application.Pipeline;
 using Ledgerline.Application.Portfolios;
@@ -31,6 +32,7 @@ public static class DependencyInjection
         services.AddQuery<GetPortfolioQuery, PortfolioDto, GetPortfolioHandler>();
         services.AddQuery<GetOrderQuery, OrderDto, GetOrderHandler>();
         services.AddQuery<ListOrdersQuery, PagedList<OrderDto>, ListOrdersHandler>();
+        services.AddQuery<ListInstrumentsQuery, IReadOnlyList<InstrumentDto>, ListInstrumentsHandler>();
 
         services.AddScoped<OrderAuditTrail>();
         services.AddScoped<IDomainEventHandler<OrderPlaced>>(sp => sp.GetRequiredService<OrderAuditTrail>());

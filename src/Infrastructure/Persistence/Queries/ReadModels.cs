@@ -1,5 +1,6 @@
 using Ledgerline.Application.Abstractions.Persistence;
 using Ledgerline.Application.Common;
+using Ledgerline.Domain.Common;
 using Ledgerline.Domain.Orders;
 using Ledgerline.Domain.Portfolios;
 using Microsoft.EntityFrameworkCore;
@@ -12,20 +13,40 @@ internal sealed class PortfolioQueries(LedgerlineDbContext context) : IPortfolio
     {
         var portfolio = await Visible(context, ownerId)
             .FirstOrDefaultAsync(p => p.Id == new PortfolioId(portfolioId), cancellationToken);
-        return portfolio is null ? null : PortfolioDto.From(portfolio);
+        return portfolio is null ? null : PortfolioDto.From(portfolio, await PricesAsync(cancellationToken));
     }
 
     public async Task<IReadOnlyList<PortfolioDto>> ListAsync(string? ownerId, CancellationToken cancellationToken)
     {
         var portfolios = await Visible(context, ownerId).OrderBy(p => p.Name).ThenBy(p => p.Id).ToListAsync(cancellationToken);
-        return [.. portfolios.Select(PortfolioDto.From)];
+        if (portfolios.Count == 0)
+        {
+            return [];
+        }
+
+        var prices = await PricesAsync(cancellationToken);
+        return [.. portfolios.Select(p => PortfolioDto.From(p, prices))];
     }
+
+    // The instrument list is small reference data, so one query loads every price.
+    private async Task<Dictionary<Symbol, Money>> PricesAsync(CancellationToken cancellationToken) =>
+        (await context.Instruments.AsNoTracking().ToListAsync(cancellationToken))
+            .ToDictionary(i => i.Symbol, i => i.ReferencePrice);
 
     /// <summary>The portfolios a reader may see: their own, or all when <paramref name="ownerId"/> is null.</summary>
     internal static IQueryable<Portfolio> Visible(LedgerlineDbContext context, string? ownerId) =>
         ownerId is null
             ? context.Portfolios.AsNoTracking()
             : context.Portfolios.AsNoTracking().Where(p => p.OwnerId == ownerId);
+}
+
+internal sealed class InstrumentQueries(LedgerlineDbContext context) : IInstrumentQueries
+{
+    public async Task<IReadOnlyList<InstrumentDto>> ListAsync(CancellationToken cancellationToken)
+    {
+        var instruments = await context.Instruments.AsNoTracking().OrderBy(i => i.Id).ToListAsync(cancellationToken);
+        return [.. instruments.Select(InstrumentDto.From)];
+    }
 }
 
 internal sealed class OrderQueries(LedgerlineDbContext context) : IOrderQueries

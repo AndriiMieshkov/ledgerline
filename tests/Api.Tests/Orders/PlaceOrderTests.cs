@@ -49,6 +49,7 @@ public sealed class PlaceOrderTests(ApiFactory api)
         Assert.Equal((95_800m, 0m), (portfolio!.Cash.Amount, portfolio.ReservedCash.Amount));
         var position = Assert.Single(portfolio.Positions);
         Assert.Equal(("MSFT", 10, OrderClient.MsftReference), (position.Symbol, position.Quantity, position.AverageCost.Amount));
+        Assert.Equal(OrderClient.MsftReference, position.MarketPrice.Amount);
 
         var actions = await api.QueryAsync(db => db.AuditEntries
             .Where(a => a.EntityId == order.Id.ToString()).OrderBy(a => a.Action).Select(a => a.Action).ToListAsync(Ct));

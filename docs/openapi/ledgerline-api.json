@@ -332,6 +332,50 @@
         }
       }
     },
+    "/api/v1/instruments": {
+      "get": {
+        "tags": [
+          "Instruments"
+        ],
+        "summary": "Tradable instruments with their reference prices.",
+        "operationId": "ListInstruments",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InstrumentDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders": {
       "post": {
         "tags": [
@@ -710,6 +754,26 @@
         },
         "additionalProperties": false
       },
+      "InstrumentDto": {
+        "required": [
+          "symbol",
+          "name",
+          "referencePrice"
+        ],
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "referencePrice": {
+            "$ref": "#/components/schemas/MoneyDto"
+          }
+        },
+        "additionalProperties": false
+      },
       "LoginRequest": {
         "required": [
           "email",
@@ -965,7 +1029,8 @@
           "quantity",
           "reservedQuantity",
           "availableQuantity",
-          "averageCost"
+          "averageCost",
+          "marketPrice"
         ],
         "type": "object",
         "properties": {
@@ -986,9 +1051,13 @@
           },
           "averageCost": {
             "$ref": "#/components/schemas/MoneyDto"
+          },
+          "marketPrice": {
+            "$ref": "#/components/schemas/MoneyDto"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "A holding. MoneyDto PositionDto.MarketPrice is the instrument's current reference price, so clients can value it."
       },
       "ProblemDetails": {
         "type": "object",
@@ -1035,6 +1104,9 @@
     },
     {
       "name": "Portfolios"
+    },
+    {
+      "name": "Instruments"
     },
     {
       "name": "Orders"
