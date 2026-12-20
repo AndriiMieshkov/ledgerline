@@ -13,6 +13,8 @@ export type { GetPortfolio$Params as GetPortfolio$Params } from './fn/portfolios
 export { getPortfolio as getPortfolio } from './fn/portfolios/get-portfolio';
 export type { ListOrders$Params as ListOrders$Params } from './fn/portfolios/list-orders';
 export { listOrders as listOrders } from './fn/portfolios/list-orders';
+export type { ListInstruments$Params as ListInstruments$Params } from './fn/instruments/list-instruments';
+export { listInstruments as listInstruments } from './fn/instruments/list-instruments';
 export type { PlaceOrder$Params as PlaceOrder$Params } from './fn/orders/place-order';
 export { placeOrder as placeOrder } from './fn/orders/place-order';
 export type { GetOrder$Params as GetOrder$Params } from './fn/orders/get-order';
