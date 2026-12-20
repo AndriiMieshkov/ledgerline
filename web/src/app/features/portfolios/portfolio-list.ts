@@ -1,17 +1,18 @@
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { PortfolioSummary } from './portfolio.adapter';
 
 /** Presentational: renders what it is given, knows nothing about HTTP or the store. */
 @Component({
   selector: 'app-portfolio-list',
-  imports: [CurrencyPipe],
+  imports: [CurrencyPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="portfolios">
       @for (portfolio of portfolios(); track portfolio.id) {
         <li>
-          <h2>{{ portfolio.name }}</h2>
+          <h2><a [routerLink]="['/portfolios', portfolio.id]">{{ portfolio.name }}</a></h2>
           <dl>
             <div><dt>Cash</dt><dd>{{ portfolio.cash | currency: portfolio.currency }}</dd></div>
             <div><dt>Available</dt><dd>{{ portfolio.availableCash | currency: portfolio.currency }}</dd></div>

@@ -17,6 +17,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/portfolios/portfolios.page').then((m) => m.PortfoliosPage),
   },
   {
+    path: 'portfolios/:portfolioId',
+    canMatch: [signedInGuard],
+    title: 'Portfolio · Ledgerline',
+    loadComponent: () => import('./features/trading/portfolio-detail.page').then((m) => m.PortfolioDetailPage),
+  },
+  {
     path: 'trade',
     canMatch: [signedInGuard, roleGuard],
     data: { roles: ['trader'] },
