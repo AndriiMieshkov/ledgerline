@@ -509,3 +509,7 @@ AGENTS.md
 .cursorrules
 .vscode/
 *.code-workspace
+
+# Playwright
+playwright-report/
+blob-report/

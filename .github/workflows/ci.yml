@@ -74,3 +74,38 @@ jobs:
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Generate throwaway secrets (.env, Development demo data)
+        run: ./scripts/init-env.sh
+      - name: Start the stack
+        run: docker compose up -d --build
+      - name: Wait for the API behind nginx
+        run: |
+          for i in $(seq 1 60); do
+            # 401 means nginx, the API and its auth are up (the endpoint needs a token).
+            [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4200/api/v1/instruments)" = "401" ] && exit 0
+            sleep 5
+          done
+          docker compose ps; docker compose logs api migrate; exit 1
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npm run e2e:check
+        working-directory: web
+      - run: npm run e2e
+        working-directory: web
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose logs --tail 200
