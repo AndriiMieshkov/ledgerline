@@ -7,7 +7,11 @@ namespace Ledgerline.Api.Tests.Orders;
 
 internal static class OrderClient
 {
-    public static object LimitBuy(Guid portfolioId, int quantity = 10, decimal limit = 420m) => new
+    /// <summary>MSFT's reference price in the seed data; a buy limit below it rests as an open order.</summary>
+    public const decimal MsftReference = 420m;
+
+    /// <summary>Defaults to a resting buy (limit below the reference) so the order stays open.</summary>
+    public static object LimitBuy(Guid portfolioId, int quantity = 10, decimal limit = 400m) => new
     {
         portfolioId,
         symbol = "MSFT",
@@ -15,6 +19,15 @@ internal static class OrderClient
         type = "Limit",
         quantity,
         limitPrice = limit,
+    };
+
+    public static object MarketOrder(Guid portfolioId, string side, int quantity, string symbol = "MSFT") => new
+    {
+        portfolioId,
+        symbol,
+        side,
+        type = "Market",
+        quantity,
     };
 
     public static Task<HttpResponseMessage> PlaceAsync(this HttpClient client, object body, string? idempotencyKey)
