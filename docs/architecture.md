@@ -52,6 +52,16 @@ Every error response is RFC 9457 problem details with a stable `code` and the re
 | Broken business rule, idempotency key reuse | 422 | `portfolio.insufficient_cash`, `idempotency.key_reused` |
 | Anything unexpected | 500 | `server.unexpected` (no details; look up the correlation id in the logs) |
 
+## Paper execution
+
+There is no exchange. `PaperExecution` (a domain service) fills an order as soon as it is placed
+when it is marketable at the instrument's reference price: always for a market order, and for a
+limit order when the reference is at or below a buy limit, or at or above a sell limit. The fill
+goes through `Portfolio.FillOrder`, so cash, positions and the order change in one aggregate
+operation and one transaction, and `OrderFilled` is audited like every other change. Other limit
+orders stay `Accepted` with their cash or shares reserved until they are cancelled; the price
+simulator in week 2 will fill them as prices move.
+
 ## Idempotency
 
 `POST /api/v1/orders` requires an `Idempotency-Key` header (letters, digits, `._:-`, up to 100).
@@ -61,6 +71,11 @@ The key is scoped to the caller and the operation and stored with a SHA-256 of t
 - Same key, different body: 422 `idempotency.key_reused`.
 - Two identical requests at once: the second waits on the key's row lock, then replays the first.
 - If the first attempt throws, its transaction rolls back and the key is free to retry.
+
+The web order ticket creates its key when it opens. It keeps the key while the outcome of an
+attempt is unknown (no response, a 5xx, or `idempotency.in_progress`), so a retry cannot place the
+order twice, and takes a new key once the server has answered, because the server replays that
+answer for the old key.
 
 ## Concurrency
 

@@ -1,0 +1,78 @@
+<form class="ticket" [formRoot]="ticket" novalidate aria-labelledby="ticket-title">
+  <header>
+    <h2 id="ticket-title">New order</h2>
+    <button type="button" class="link" (click)="close()" aria-label="Close the order ticket">Close</button>
+  </header>
+
+  <div class="field">
+    <label for="ticket-symbol">Instrument</label>
+    <select id="ticket-symbol" [formField]="ticket.symbol">
+      <option value="" disabled>Choose…</option>
+      @for (item of instruments(); track item.symbol) {
+        <option [value]="item.symbol">{{ item.symbol }} · {{ item.name }}</option>
+      }
+    </select>
+    @if (instrument(); as selected) {
+      <p class="hint">Reference price {{ selected.referencePrice | currency: currency() }}</p>
+    }
+    @if (ticket.symbol().touched() && ticket.symbol().invalid()) {
+      <p class="field-error">{{ ticket.symbol().errors()[0]?.message }}</p>
+    }
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label for="ticket-side">Side</label>
+      <select id="ticket-side" [formField]="ticket.side">
+        <option value="Buy">Buy</option>
+        <option value="Sell">Sell</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="ticket-type">Type</label>
+      <select id="ticket-type" [formField]="ticket.type">
+        <option value="Market">Market</option>
+        <option value="Limit">Limit</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label for="ticket-quantity">Quantity</label>
+      <input id="ticket-quantity" type="number" step="1" inputmode="numeric" [formField]="ticket.quantity" />
+      @if (ticket.quantity().touched() && ticket.quantity().invalid()) {
+        <p class="field-error">{{ ticket.quantity().errors()[0]?.message }}</p>
+      }
+    </div>
+    @if (isLimit()) {
+      <div class="field">
+        <label for="ticket-limit">Limit price</label>
+        <input id="ticket-limit" type="number" step="0.01" inputmode="decimal" [formField]="ticket.limitPrice" />
+        @if (ticket.limitPrice().touched() && ticket.limitPrice().invalid()) {
+          <p class="field-error">{{ ticket.limitPrice().errors()[0]?.message }}</p>
+        }
+      </div>
+    }
+  </div>
+
+  <dl class="summary">
+    <div>
+      <dt>Estimated {{ ticket.side().value() === 'Buy' ? 'cost' : 'proceeds' }}</dt>
+      <dd>{{ estimatedValue() === null ? '—' : (estimatedValue() | currency: currency()) }}</dd>
+    </div>
+    @if (ticket.side().value() === 'Buy') {
+      <div><dt>Available cash</dt><dd>{{ availableCash() | currency: currency() }}</dd></div>
+    } @else {
+      <div><dt>Shares available</dt><dd>{{ heldAvailable() }}</dd></div>
+    }
+  </dl>
+
+  @if (failure(); as message) {
+    <p class="form-error" role="alert">{{ message }}</p>
+  }
+
+  <button type="submit" class="primary" [disabled]="ticket().submitting()">
+    {{ ticket().submitting() ? 'Sending…' : 'Place ' + ticket.side().value().toLowerCase() + ' order' }}
+  </button>
+</form>

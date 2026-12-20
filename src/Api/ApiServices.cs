@@ -59,6 +59,7 @@ internal static class ApiServices
         app.MapGroup("/api/v1")
             .MapAuth()
             .MapPortfolios()
+            .MapInstruments()
             .MapOrders();
         return app;
     }

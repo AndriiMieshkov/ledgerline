@@ -11,11 +11,11 @@ public sealed class PlaceOrderTests(ApiFactory api)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Placing_an_order_returns_201_reserves_cash_and_audits_the_change()
+    public async Task A_resting_limit_order_returns_201_reserves_cash_and_audits_the_change()
     {
         var (client, portfolioId) = await api.TraderWithPortfolioAsync(cash: 100_000m);
 
-        var response = await client.PlaceAsync(OrderClient.LimitBuy(portfolioId, quantity: 10, limit: 420m), OrderClient.NewKey());
+        var response = await client.PlaceAsync(OrderClient.LimitBuy(portfolioId, quantity: 10, limit: 400m), OrderClient.NewKey());
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var order = await response.ReadOrderAsync();
@@ -24,12 +24,63 @@ public sealed class PlaceOrderTests(ApiFactory api)
         Assert.False(string.IsNullOrEmpty(order.Version));
 
         var portfolio = await client.GetFromJsonAsync<PortfolioDto>($"/api/v1/portfolios/{portfolioId}", ApiFactory.Json, Ct);
-        Assert.Equal(4_200m, portfolio!.ReservedCash.Amount);
-        Assert.Equal(95_800m, portfolio.AvailableCash.Amount);
+        Assert.Equal(4_000m, portfolio!.ReservedCash.Amount);
+        Assert.Equal(96_000m, portfolio.AvailableCash.Amount);
+        Assert.Empty(portfolio.Positions);
 
         var actions = await api.QueryAsync(db => db.AuditEntries
             .Where(a => a.EntityId == order.Id.ToString()).OrderBy(a => a.Action).Select(a => a.Action).ToListAsync(Ct));
         Assert.Equal(["order.accepted", "order.placed"], actions);
+    }
+
+    [Fact]
+    public async Task A_market_buy_fills_at_the_reference_price_and_opens_a_position()
+    {
+        var (client, portfolioId) = await api.TraderWithPortfolioAsync(cash: 100_000m);
+
+        var response = await client.PlaceAsync(OrderClient.MarketOrder(portfolioId, "Buy", 10), OrderClient.NewKey());
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var order = await response.ReadOrderAsync();
+        Assert.Equal(OrderStatus.Filled, order.Status);
+        Assert.Equal(OrderClient.MsftReference, order.FillPrice?.Amount);
+
+        var portfolio = await client.GetFromJsonAsync<PortfolioDto>($"/api/v1/portfolios/{portfolioId}", ApiFactory.Json, Ct);
+        Assert.Equal((95_800m, 0m), (portfolio!.Cash.Amount, portfolio.ReservedCash.Amount));
+        var position = Assert.Single(portfolio.Positions);
+        Assert.Equal(("MSFT", 10, OrderClient.MsftReference), (position.Symbol, position.Quantity, position.AverageCost.Amount));
+        Assert.Equal(OrderClient.MsftReference, position.MarketPrice.Amount);
+
+        var actions = await api.QueryAsync(db => db.AuditEntries
+            .Where(a => a.EntityId == order.Id.ToString()).OrderBy(a => a.Action).Select(a => a.Action).ToListAsync(Ct));
+        Assert.Equal(["order.accepted", "order.filled", "order.placed"], actions);
+    }
+
+    [Fact]
+    public async Task A_marketable_limit_fills_at_the_better_reference_price()
+    {
+        var (client, portfolioId) = await api.TraderWithPortfolioAsync(cash: 100_000m);
+
+        var response = await client.PlaceAsync(OrderClient.LimitBuy(portfolioId, quantity: 10, limit: 450m), OrderClient.NewKey());
+
+        var order = await response.ReadOrderAsync();
+        Assert.Equal((OrderStatus.Filled, OrderClient.MsftReference), (order.Status, order.FillPrice?.Amount));
+        var portfolio = await client.GetFromJsonAsync<PortfolioDto>($"/api/v1/portfolios/{portfolioId}", ApiFactory.Json, Ct);
+        Assert.Equal(95_800m, portfolio!.Cash.Amount);
+    }
+
+    [Fact]
+    public async Task Selling_shares_bought_earlier_closes_the_position_and_returns_the_cash()
+    {
+        var (client, portfolioId) = await api.TraderWithPortfolioAsync(cash: 100_000m);
+        await client.PlaceAsync(OrderClient.MarketOrder(portfolioId, "Buy", 10), OrderClient.NewKey());
+
+        var response = await client.PlaceAsync(OrderClient.MarketOrder(portfolioId, "Sell", 10), OrderClient.NewKey());
+
+        Assert.Equal(OrderStatus.Filled, (await response.ReadOrderAsync()).Status);
+        var portfolio = await client.GetFromJsonAsync<PortfolioDto>($"/api/v1/portfolios/{portfolioId}", ApiFactory.Json, Ct);
+        Assert.Equal(100_000m, portfolio!.Cash.Amount);
+        Assert.Empty(portfolio.Positions);
     }
 
     [Fact]

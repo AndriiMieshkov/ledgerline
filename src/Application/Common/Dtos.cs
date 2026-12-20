@@ -1,4 +1,5 @@
 using Ledgerline.Domain.Common;
+using Ledgerline.Domain.Instruments;
 using Ledgerline.Domain.Orders;
 using Ledgerline.Domain.Portfolios;
 
@@ -13,7 +14,18 @@ public sealed record MoneyDto(decimal Amount, string Currency)
     }
 }
 
-public sealed record PositionDto(string Symbol, int Quantity, int ReservedQuantity, int AvailableQuantity, MoneyDto AverageCost);
+/// <summary>A holding. <see cref="MarketPrice"/> is the instrument's current reference price, so clients can value it.</summary>
+public sealed record PositionDto(
+    string Symbol, int Quantity, int ReservedQuantity, int AvailableQuantity, MoneyDto AverageCost, MoneyDto MarketPrice);
+
+public sealed record InstrumentDto(string Symbol, string Name, MoneyDto ReferencePrice)
+{
+    public static InstrumentDto From(Instrument instrument)
+    {
+        ArgumentNullException.ThrowIfNull(instrument);
+        return new InstrumentDto(instrument.Symbol.Value, instrument.Name, MoneyDto.From(instrument.ReferencePrice));
+    }
+}
 
 public sealed record PortfolioDto(
     Guid Id,
@@ -25,9 +37,11 @@ public sealed record PortfolioDto(
     MoneyDto MaxPositionValue,
     IReadOnlyList<PositionDto> Positions)
 {
-    public static PortfolioDto From(Portfolio portfolio)
+    /// <summary>Maps a portfolio; <paramref name="marketPrices"/> holds current reference prices by symbol (a position without one is valued at its average cost).</summary>
+    public static PortfolioDto From(Portfolio portfolio, IReadOnlyDictionary<Symbol, Money> marketPrices)
     {
         ArgumentNullException.ThrowIfNull(portfolio);
+        ArgumentNullException.ThrowIfNull(marketPrices);
         return new PortfolioDto(
             portfolio.Id.Value,
             portfolio.Name,
@@ -38,7 +52,13 @@ public sealed record PortfolioDto(
             MoneyDto.From(portfolio.MaxPositionValue),
             [.. portfolio.Positions
                 .OrderBy(p => p.Symbol.Value, StringComparer.Ordinal)
-                .Select(p => new PositionDto(p.Symbol.Value, p.Quantity, p.ReservedQuantity, p.AvailableQuantity, MoneyDto.From(p.AverageCost)))]);
+                .Select(p => new PositionDto(
+                    p.Symbol.Value,
+                    p.Quantity,
+                    p.ReservedQuantity,
+                    p.AvailableQuantity,
+                    MoneyDto.From(p.AverageCost),
+                    MoneyDto.From(marketPrices.GetValueOrDefault(p.Symbol, p.AverageCost))))]);
     }
 }
 

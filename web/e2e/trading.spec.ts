@@ -1,0 +1,42 @@
+import { expect, Page, test } from '@playwright/test';
+import { signIn } from './session';
+
+/** Shares of MSFT shown in the positions table (0 when there is no row). */
+async function msftShares(page: Page): Promise<number> {
+  const row = page.locator('app-positions-table [role=row][data-symbol="MSFT"]');
+  if ((await row.count()) === 0) {
+    return 0;
+  }
+
+  const text = await row.getByRole('cell').nth(1).innerText();
+  return Number(text.split('(')[0].replace(/[^0-9]/g, ''));
+}
+
+test('a trader places a market order and sees the position change', async ({ page }) => {
+  await signIn(page, 'trader');
+  await page.getByRole('link', { name: 'Growth' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Growth' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Positions' })).toBeVisible();
+  const before = await msftShares(page);
+
+  await page.getByRole('button', { name: 'New order' }).click();
+  await page.getByLabel('Instrument').selectOption('MSFT');
+  await page.getByLabel('Quantity').fill('1');
+  await page.getByRole('button', { name: 'Place buy order' }).click();
+
+  await expect(page.getByText(/Buy 1 MSFT filled at/)).toBeVisible();
+  await expect.poll(() => msftShares(page)).toBe(before + 1);
+  await expect(page.getByLabel('Order history').locator('li').first()).toContainText('Filled');
+});
+
+test('a viewer sees the portfolio but no order ticket', async ({ page }) => {
+  await signIn(page, 'viewer');
+  await expect(page.getByRole('link', { name: 'Trade' })).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Long-term' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Long-term' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New order' })).toHaveCount(0);
+
+  await page.goto('/trade');
+  await expect(page).toHaveURL(/\/(forbidden|login)/);
+});

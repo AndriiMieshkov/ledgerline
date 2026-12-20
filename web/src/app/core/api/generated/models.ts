@@ -5,6 +5,7 @@ export type { AccessTokenResponse } from './models/access-token-response';
 export type { AuthenticatedUser } from './models/authenticated-user';
 export type { CancelOrderRequest } from './models/cancel-order-request';
 export type { HttpValidationProblemDetails } from './models/http-validation-problem-details';
+export type { InstrumentDto } from './models/instrument-dto';
 export type { LoginRequest } from './models/login-request';
 export type { MoneyDto } from './models/money-dto';
 export type { OrderDto } from './models/order-dto';

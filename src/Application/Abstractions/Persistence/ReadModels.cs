@@ -22,3 +22,9 @@ public interface IOrderQueries
     Task<PagedList<OrderDto>?> ListAsync(
         Guid portfolioId, string? ownerId, OrderStatus? status, int page, int pageSize, CancellationToken cancellationToken);
 }
+
+public interface IInstrumentQueries
+{
+    /// <summary>Every tradable instrument, ordered by symbol.</summary>
+    Task<IReadOnlyList<InstrumentDto>> ListAsync(CancellationToken cancellationToken);
+}

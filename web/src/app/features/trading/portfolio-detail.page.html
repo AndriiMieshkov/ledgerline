@@ -1,0 +1,73 @@
+<p class="back"><a routerLink="/portfolios">← Portfolios</a></p>
+
+@if (portfolio.error(); as error) {
+  <app-empty-state title="This portfolio could not be loaded" [message]="message(error)" tone="problem">
+    <button type="button" (click)="reload()">Try again</button>
+  </app-empty-state>
+} @else if (portfolio.value(); as p) {
+  <header class="title">
+    <h1>{{ p.name }}</h1>
+    @if (canTrade() && !ticketOpen()) {
+      <button type="button" class="primary" (click)="openTicket()">New order</button>
+    }
+  </header>
+
+  @if (stale()) {
+    <div class="banner" role="alert">
+      <p>This portfolio changed since it was loaded.</p>
+      <button type="button" class="primary" (click)="reload()">Reload</button>
+    </div>
+  }
+
+  <dl class="cash" aria-label="Cash">
+    <div><dt>Cash</dt><dd>{{ p.cash | currency: p.currency }}</dd></div>
+    <div><dt>Available</dt><dd data-testid="available-cash">{{ p.availableCash | currency: p.currency }}</dd></div>
+    <div><dt>Reserved</dt><dd>{{ p.reservedCash | currency: p.currency }}</dd></div>
+    <div><dt>Position limit</dt><dd>{{ p.maxPositionValue | currency: p.currency }}</dd></div>
+  </dl>
+
+  <div class="layout" [class.with-ticket]="canTrade() && ticketOpen()">
+    <div class="main">
+      <section aria-labelledby="positions-title">
+        <h2 id="positions-title">Positions</h2>
+        <app-positions-table [positions]="p.positions" [currency]="p.currency" />
+      </section>
+
+      <section aria-labelledby="orders-title">
+        <h2 id="orders-title">Orders</h2>
+        @if (orders.error(); as error) {
+          <app-empty-state title="Orders could not be loaded" [message]="message(error)" tone="problem">
+            <button type="button" (click)="orders.reload()">Try again</button>
+          </app-empty-state>
+        } @else if (orders.hasValue()) {
+          <app-order-history
+            [orders]="orders.value()"
+            [currency]="p.currency"
+            [canCancel]="canTrade()"
+            [cancelling]="cancelling()"
+            (cancelOrder)="cancel($event)"
+          />
+        } @else {
+          <app-loading-state label="Loading orders…" />
+        }
+      </section>
+    </div>
+
+    @if (canTrade() && ticketOpen()) {
+      <aside>
+        <app-order-ticket
+          [portfolioId]="p.id"
+          [currency]="p.currency"
+          [instruments]="instruments.value() ?? []"
+          [availableCash]="p.availableCash"
+          [positions]="p.positions"
+          (placed)="onPlaced()"
+          (conflict)="stale.set(true)"
+          (closed)="ticketOpen.set(false)"
+        />
+      </aside>
+    }
+  </div>
+} @else {
+  <app-loading-state label="Loading portfolio…" />
+}

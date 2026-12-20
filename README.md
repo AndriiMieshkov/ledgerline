@@ -3,6 +3,15 @@
 A secure portfolio and order-management app: an Angular 22 single-page app in front of a
 .NET 10 modular monolith with SQL Server.
 
+**What it does.** Ledgerline is a paper-trading app. A user holds cash and positions in a
+portfolio and places buy and sell orders. Every order is checked against the available cash, the
+shares held and a position-size limit, executed at the instrument's reference price, and
+audited. There is no real money and no live market data.
+
+Market orders, and limit orders already at or better than the reference price, fill as soon as
+they are placed. Other limit orders stay open, with their cash or shares reserved, until they
+are cancelled.
+
 > Work in progress. This README grows with the project.
 
 ## Quick start
@@ -45,9 +54,10 @@ Every endpoint needs a bearer token except sign-in and health checks. See [docs/
 | POST | `/api/v1/auth/refresh` | Requires `X-Ledgerline-Csrf`; rotates the cookie, returns a new access token |
 | POST | `/api/v1/auth/logout` | Requires `X-Ledgerline-Csrf`; revokes the session |
 | GET | `/api/v1/portfolios` | The caller's portfolios (all, for an admin) |
-| GET | `/api/v1/portfolios/{id}` | Cash, reserved cash, positions |
+| GET | `/api/v1/portfolios/{id}` | Cash, reserved cash, positions with their market price |
 | GET | `/api/v1/portfolios/{id}/orders?status=&page=&pageSize=` | Newest first, paged |
-| POST | `/api/v1/orders` | Trader only; requires `Idempotency-Key`; 201 with `Location` |
+| GET | `/api/v1/instruments` | Tradable instruments with reference prices |
+| POST | `/api/v1/orders` | Trader only; requires `Idempotency-Key`; 201 with `Location`; fills at once when marketable |
 | GET | `/api/v1/orders/{id}` | Includes `version` |
 | POST | `/api/v1/orders/{id}/cancel` | Trader only; body `{ "version": "..." }`; stale version → 409 |
 
@@ -66,6 +76,13 @@ cd web && npm ci && npm test && npm run lint
 
 Persistence and API tests start SQL Server containers with Testcontainers, so Docker must be running.
 Stop the Compose stack first on machines with little memory.
+
+End-to-end tests (Playwright) run against the Compose stack, signed in as the demo users:
+
+```sh
+docker compose up -d --build
+cd web && npm run e2e                  # locally uses the installed Chrome; CI installs Chromium
+```
 
 Database migrations:
 

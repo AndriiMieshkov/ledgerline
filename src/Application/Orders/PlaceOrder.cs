@@ -77,6 +77,9 @@ internal sealed class PlaceOrderHandler(
         var order = portfolio.PlaceOrder(instrument, command.Side, command.Type, Quantity.Of(command.Quantity), limitPrice, now);
         order.Accept(now);
 
+        // Paper trading: a marketable order fills at once at the reference price; others stay open.
+        PaperExecution.TryFill(portfolio, order, instrument, now);
+
         orders.Add(order);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
