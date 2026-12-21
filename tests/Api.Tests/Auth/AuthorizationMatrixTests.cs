@@ -15,6 +15,19 @@ public sealed class AuthorizationMatrixTests(ApiFactory api)
 
     private const string Anonymous = "anonymous";
 
+    /// <summary>The route each matrix row exercises, as "METHOD /path" with parameters written as {id}.</summary>
+    public static string Route(Endpoint endpoint) => endpoint switch
+    {
+        Endpoint.ListPortfolios => "GET /api/v1/portfolios",
+        Endpoint.GetPortfolio => "GET /api/v1/portfolios/{id}",
+        Endpoint.ListOrders => "GET /api/v1/portfolios/{id}/orders",
+        Endpoint.GetOrder => "GET /api/v1/orders/{id}",
+        Endpoint.PlaceOrder => "POST /api/v1/orders",
+        Endpoint.CancelOrder => "POST /api/v1/orders/{id}/cancel",
+        Endpoint.ListInstruments => "GET /api/v1/instruments",
+        _ => throw new ArgumentOutOfRangeException(nameof(endpoint)),
+    };
+
     public static TheoryData<Endpoint, string, HttpStatusCode> Matrix() => new()
     {
         { Endpoint.ListPortfolios, Anonymous, HttpStatusCode.Unauthorized },
