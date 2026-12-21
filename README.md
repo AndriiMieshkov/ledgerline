@@ -1,5 +1,9 @@
 # Ledgerline
 
+[![CI](https://github.com/AndriiMieshkov/ledgerline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AndriiMieshkov/ledgerline/actions/workflows/ci.yml)
+[![Security](https://github.com/AndriiMieshkov/ledgerline/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/AndriiMieshkov/ledgerline/actions/workflows/security.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A secure portfolio and order-management app: an Angular 22 single-page app in front of a
 .NET 10 modular monolith with SQL Server.
 
@@ -12,7 +16,48 @@ Market orders, and limit orders already at or better than the reference price, f
 they are placed. Other limit orders stay open, with their cash or shares reserved, until they
 are cancelled.
 
-> Work in progress. This README grows with the project.
+![Signing in as the demo trader, opening the portfolio and placing a limit order that fills at once](docs/media/place-order.gif)
+
+## Architecture
+
+A modular monolith with four layers (`Domain`, `Application`, `Infrastructure`, `Api`) behind an
+Angular single-page app, talking over a versioned REST API described by OpenAPI.
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        SPA["Angular 22 SPA<br/>SessionStore · interceptors · typed client"]
+    end
+    subgraph Compose["Docker Compose"]
+        NGINX["nginx<br/>static files, CSP, /api proxy"]
+        subgraph API["ASP.NET Core API (.NET 10)"]
+            direction TB
+            EP["Api<br/>endpoints · auth · problem details"]
+            APP["Application<br/>use cases · decorator pipeline"]
+            DOM["Domain<br/>aggregates · state machine · events"]
+            INF["Infrastructure<br/>EF Core · Identity · idempotency"]
+            EP --> APP --> DOM
+            INF --> APP
+        end
+        DB[("SQL Server 2025")]
+        MIG["migrate<br/>one-shot"]
+    end
+    SPA -- "HTTPS · JWT + refresh cookie" --> NGINX
+    NGINX -- "/api/v1" --> EP
+    INF -- "least-privilege login" --> DB
+    MIG -- "migrations as admin" --> DB
+```
+
+Arrows inside the API show compile-time dependencies: everything points at the domain, and
+`tests/ArchitectureTests` fail the build if a layer reaches outwards. A command travels through
+one pipeline: logging → validation → transaction → idempotency → audit → domain errors → handler
+(see [docs/architecture.md](docs/architecture.md)).
+
+**Tech:** .NET 10, ASP.NET Core minimal APIs, EF Core 10, ASP.NET Core Identity with JWT and
+rotating refresh tokens, FluentValidation, Serilog, SQL Server 2025 · Angular 22 (standalone,
+zoneless, Signal Forms), NgRx SignalStore, Angular CDK, ng-openapi-gen · xUnit v3,
+Testcontainers, NetArchTest, Vitest, Playwright · Docker Compose, nginx, GitHub Actions,
+CodeQL, Trivy, gitleaks, Dependabot.
 
 ## Quick start
 
@@ -29,7 +74,9 @@ docker compose up --build
 | http://localhost:8080/health/live | API liveness |
 | http://localhost:8080/health/ready | API readiness, includes the database |
 
-Sign in at http://localhost:4200 with a demo account (Development only, seeded on start):
+Sign in at http://localhost:4200 with a demo account. The accounts are seeded only when the
+API runs as Development with demo data enabled, which `.env` from `init-env.sh` does; any other
+environment has no demo users and no default password.
 
 | Email | Role | Can |
 |---|---|---|
@@ -65,6 +112,17 @@ Errors are problem details with a stable `code` and a `correlationId`. See
 [docs/architecture.md](docs/architecture.md) for the handler pipeline, error mapping, idempotency
 and concurrency rules.
 
+## Screenshots
+
+| Portfolio with positions and order history | Order ticket with live estimate |
+|---|---|
+| ![Portfolio page: cash summary, positions table with P&L, order history](docs/media/portfolio.png) | ![Order ticket for a limit buy of 50 NVDA at 140](docs/media/order-ticket.png) |
+| **Order filled** | **Viewer: read-only, no ticket** |
+| ![The order history shows the filled NVDA order and a confirmation toast](docs/media/order-filled.png) | ![A viewer's portfolio page without the New order button](docs/media/viewer.png) |
+
+Regenerate them against a fresh stack with `cd web && npm run docs:media` (needs Python with Pillow
+for the GIF).
+
 ## Development
 
 Requirements: .NET SDK 10 (pinned in `global.json`), Node 26 (`.nvmrc`), Docker.
@@ -73,6 +131,15 @@ Requirements: .NET SDK 10 (pinned in `global.json`), Node 26 (`.nvmrc`), Docker.
 dotnet test --solution Ledgerline.slnx   # architecture, domain, persistence and API tests
 cd web && npm ci && npm test && npm run lint
 ```
+
+| Suite | What it proves |
+|---|---|
+| `tests/ArchitectureTests` | Layers depend inwards only |
+| `tests/Domain.Tests` | Every order transition and business rule, money rounding, paper execution |
+| `tests/Infrastructure.Tests` | EF mapping, concurrency tokens and events against real SQL Server |
+| `tests/Api.Tests` | HTTP contract, idempotency, concurrency, the authorisation matrix, IDOR, token and refresh rules |
+| `web` (Vitest) | Single-flight refresh, guards, error mapping, positions maths, the idempotency key and the order ticket's rules |
+| `web/e2e` (Playwright) | A trader places an order and sees the position change; a viewer cannot trade |
 
 Persistence and API tests start SQL Server containers with Testcontainers, so Docker must be running.
 Stop the Compose stack first on machines with little memory.
@@ -128,9 +195,43 @@ db/init/             database bootstrap run by Compose
 docs/adr/            architecture decision records
 ```
 
+## Patterns
+
+Each pattern has one job here.
+
+| Pattern | Where it lives | Problem it solves |
+|---|---|---|
+| Clean Architecture dependency rule | Solution layout, [`LayerDependencyTests`](tests/ArchitectureTests/LayerDependencyTests.cs) | Business rules stay free of framework code |
+| Aggregate and Value Object (DDD) | [`Portfolio`](src/Domain/Portfolios/Portfolio.cs), [`Money`](src/Domain/Common/Money.cs) | Invariants live in one place; invalid money or quantities cannot exist |
+| State | [`OrderState`](src/Domain/Orders/OrderState.cs) | Illegal status changes are impossible, not just discouraged |
+| Factory | `Portfolio.PlaceOrder` → `Order.Create` | An order is valid, priced and reserved from the moment it exists |
+| Domain Events (Observer) | [`OrderEvents`](src/Domain/Orders/OrderEvents.cs) → [`OrderAuditTrail`](src/Application/Orders/OrderAuditTrail.cs) | Auditing without coupling it to the order logic |
+| Command, CQRS-lite and Result | [`PlaceOrder`](src/Application/Orders/PlaceOrder.cs), [`Result`](src/Application/Common/Result.cs) | Separate read and write paths; expected failures are values, not exceptions |
+| Decorator | [`Application/Pipeline`](src/Application/Pipeline) | Logging, validation, transactions, idempotency and audit written once |
+| Idempotent Receiver | [`IdempotencyDecorator`](src/Application/Pipeline/IdempotencyDecorator.cs), [`idempotency-key.ts`](web/src/app/features/trading/idempotency-key.ts) | Retries and double clicks cannot place an order twice |
+| Strategy | Authorisation policies in [`AuthSetup`](src/Api/Auth/AuthSetup.cs); per-type rules in the `PlaceOrder` validator | New rules without growing `if` chains |
+| Chain of Responsibility | ASP.NET Core middleware; Angular [`auth`](web/src/app/core/auth/auth.interceptor.ts) and [`problem`](web/src/app/core/http/problem.interceptor.ts) interceptors | Ordered cross-cutting concerns: auth, errors, retry |
+| Facade and Adapter | [`portfolio.api.ts`](web/src/app/features/portfolios/portfolio.api.ts), [`portfolio.adapter.ts`](web/src/app/features/portfolios/portfolio.adapter.ts) | Generated client code stays at the edge of the app |
+| Store (Flux) | [`SessionStore`](web/src/app/core/auth/session.store.ts) | Predictable session state, easy to test |
+
+## Security
+
+The API was reviewed against the OWASP API Security Top 10 and has a STRIDE threat model; both say
+what is covered and what is not. Highlights: deny-by-default policies with an authorisation matrix
+test over every endpoint, IDOR-proof object checks, access tokens in memory only, rotating refresh
+tokens with reuse detection, rate limits, a strict CSP, least-privilege database login and
+containers, and CodeQL, Trivy, NuGet/npm audits and gitleaks in CI. See
+[docs/security.md](docs/security.md).
+
 ## Decisions
 
-See [docs/adr](docs/adr/README.md).
+| ADR | Decision |
+|---|---|
+| [001](docs/adr/001-modular-monolith-clean-architecture.md) | Modular monolith with Clean Architecture |
+| [002](docs/adr/002-sql-server-with-ef-core.md) | SQL Server with EF Core |
+| [003](docs/adr/003-tokens-in-memory-refresh-in-cookie.md) | Access token in memory, refresh token in an `HttpOnly` cookie |
+
+Releases and their notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
