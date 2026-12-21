@@ -9,7 +9,7 @@ RUN npm run build
 
 # Unprivileged nginx listens on 8080 and runs as a non-root user.
 # Published as nginx/nginx-unprivileged; the old nginxinc/ repository stopped at 1.30.6.
-FROM nginx/nginx-unprivileged:1.30.9-alpine AS runtime
+FROM nginx/nginx-unprivileged:1.31.10-alpine AS runtime
 # The base image can lag behind Alpine security fixes; take patched BusyBox, then drop root again.
 USER root
 RUN apk upgrade --no-cache busybox busybox-binsh ssl_client
