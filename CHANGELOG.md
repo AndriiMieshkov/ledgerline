@@ -1,0 +1,66 @@
+# Changelog
+
+All notable changes to Ledgerline. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-12-21
+
+The first release: one secure, tested slice from the browser to the database. A trader signs in,
+places paper orders that are risk-checked, filled at the reference price and audited, and sees
+the portfolio change; a viewer can read but not trade.
+
+### Trading
+
+- Portfolios with cash, reserved cash, positions and a position-size limit.
+- Market and limit orders with an order state machine (New → Accepted → Filled, Cancelled or
+  Rejected). Orders reserve cash or shares while they are open.
+- Paper execution: marketable orders fill at once at the instrument's reference price; other limit
+  orders stay open until cancelled.
+- Eight seeded instruments with reference prices.
+
+### API
+
+- Versioned REST API under `/api/v1` with an OpenAPI 3.1 document and problem details with stable
+  error codes for every failure.
+- `Idempotency-Key` on order placement: a retry replays the stored response, a reused key with a
+  different body is rejected, and concurrent duplicates create one order.
+- Optimistic concurrency on cancel: a stale version returns 409.
+- Every order change and every sign-in event is written to an append-only audit log in the same
+  transaction.
+
+### Security
+
+- ASP.NET Core Identity with lockout; 10 minute JWT access tokens held in memory; rotating refresh
+  tokens in an `HttpOnly`, `SameSite=Strict` cookie with reuse detection and a CSRF header.
+- Roles `viewer`, `trader` and `admin` with deny-by-default policies; object-level checks return
+  404 for other users' data.
+- Rate limits, CORS allowlist, HSTS, CSP and security headers, request size limits and log masking.
+- OWASP API Security Top 10 review and STRIDE threat model in `docs/security.md`.
+- CI runs CodeQL, Trivy image scans, NuGet and npm vulnerability audits and gitleaks; a
+  full-history gitleaks scan found no secrets.
+- Containers run as non-root with read-only filesystems, no capabilities and `no-new-privileges`;
+  the web image moved to `nginx/nginx-unprivileged` 1.30.9 after the first Trivy scan.
+
+### Web
+
+- Angular 22 app: zoneless, standalone components, lazy routes, role-aware navigation and guards.
+- Portfolio page with a filterable, sortable, virtual-scrolled positions table and computed P&L.
+- Order ticket built with Signal Forms: cross-field rules, server errors on the right fields, a
+  stable idempotency key across retries, and a reload prompt on conflicts.
+- Typed API client generated from the OpenAPI document; CI fails if it drifts.
+
+### Development
+
+- One-command start with Docker Compose: SQL Server, a least-privilege login, migrations as a
+  separate step, the API and nginx.
+- Development-only demo users, one per role.
+- 212 .NET tests (architecture, domain, persistence, API against SQL Server in Testcontainers),
+  60 web unit tests and Playwright end-to-end journeys in CI.
+
+### Known limitations
+
+- Reference prices are static, so P&L stays at zero until the week 2 price simulator.
+- No MFA, self-service sign-up or password reset.
+- Read endpoints are not rate limited; the SPA CSP still allows inline styles.
+
+[0.1.0]: https://github.com/AndriiMieshkov/ledgerline/releases/tag/v0.1.0

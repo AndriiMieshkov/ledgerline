@@ -24,6 +24,17 @@ jobs:
           cache: true
           cache-dependency-path: '**/packages.lock.json'
       - run: dotnet restore Ledgerline.slnx --locked-mode
+      - name: No known vulnerable NuGet packages (direct or transitive)
+        run: |
+          report="$RUNNER_TEMP/vulnerable.json"
+          dotnet list Ledgerline.slnx package --vulnerable --include-transitive --format json > "$report"
+          count=$(jq '[.projects[].frameworks[]? | (.topLevelPackages // [], .transitivePackages // [])[] | select(.vulnerabilities)] | length' "$report")
+          if [ "$count" != "0" ]; then
+            dotnet list Ledgerline.slnx package --vulnerable --include-transitive
+            echo "::error::$count vulnerable NuGet package(s); update or pin a patched version in Directory.Packages.props"
+            exit 1
+          fi
+          echo "No vulnerable packages."
       - run: dotnet build Ledgerline.slnx --no-restore --configuration Release
       - name: OpenAPI document is up to date
         run: git diff --exit-code -- docs/openapi || (echo "::error::Run dotnet build and commit docs/openapi" && exit 1)

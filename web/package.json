@@ -11,7 +11,8 @@
     "api:generate": "ng-openapi-gen --config ng-openapi-gen.json",
     "api:check": "npm run api:generate && git diff --exit-code -- src/app/core/api/generated",
     "e2e": "playwright test",
-    "e2e:check": "tsc -p e2e/tsconfig.json --noEmit"
+    "e2e:check": "tsc -p e2e/tsconfig.json --noEmit",
+    "docs:media": "CAPTURE_MEDIA=1 playwright test e2e/media && python3 ../scripts/make-readme-gif.py test-results/media-frames ../docs/media/place-order.gif"
   },
   "private": true,
   "packageManager": "npm@11.19.0",
