@@ -42,7 +42,7 @@ updates:
       - dependency-name: "dotnet/*"
         update-types: ["version-update:semver-major"]
       # Stay on nginx stable (even minor); odd minors are the mainline branch.
-      - dependency-name: "nginxinc/nginx-unprivileged"
+      - dependency-name: "nginx/nginx-unprivileged"
         versions: ["1.31.x", "1.33.x", "1.35.x"]
       # Node follows .nvmrc (LTS line).
       - dependency-name: "node"
