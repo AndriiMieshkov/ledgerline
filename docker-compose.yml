@@ -68,6 +68,14 @@ services:
       ForwardedHeaders__KnownNetworks__1: "192.168.0.0/16"
     ports:
       - "127.0.0.1:8080:8080"
+    # Least privilege at runtime: no Linux capabilities, no privilege escalation, read-only root
+    # filesystem with a small writable /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
 
   web:
     build: ./web
@@ -75,6 +83,13 @@ services:
       - api
     ports:
       - "127.0.0.1:4200:8080"
+    # Same runtime restrictions as the API.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   db-data:
