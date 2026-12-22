@@ -7,7 +7,7 @@ namespace Ledgerline.Infrastructure.Persistence.Configurations;
 
 internal sealed class InstrumentConfiguration : IEntityTypeConfiguration<Instrument>
 {
-    private const string ReferencePriceField = "_referencePrice";
+    internal const string ReferencePriceField = "_referencePrice";
 
     public void Configure(EntityTypeBuilder<Instrument> builder)
     {

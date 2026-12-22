@@ -40,19 +40,27 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     private readonly MsSqlContainer _database = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04").Build();
 
-    private string ConnectionString => new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(_database.GetConnectionString())
-    {
-        InitialCatalog = "Ledgerline",
-    }.ConnectionString;
+    private string ConnectionString => ConnectionStringFor("Ledgerline");
+
+    private string ConnectionStringFor(string database) =>
+        new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(_database.GetConnectionString()) { InitialCatalog = database }.ConnectionString;
 
     public static string NewKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
     public async ValueTask InitializeAsync()
     {
         await _database.StartAsync();
-        var options = new DbContextOptionsBuilder<LedgerlineDbContext>().UseSqlServer(ConnectionString).Options;
+        await CreateDatabaseAsync("Ledgerline");
+    }
+
+    /// <summary>A migrated database of its own, for tests that change shared data such as prices. Returns its connection string.</summary>
+    public async Task<string> CreateDatabaseAsync(string name)
+    {
+        var connectionString = ConnectionStringFor(name);
+        var options = new DbContextOptionsBuilder<LedgerlineDbContext>().UseSqlServer(connectionString).Options;
         await using var context = new LedgerlineDbContext(options, new NoDispatch());
         await context.Database.MigrateAsync();
+        return connectionString;
     }
 
     public override async ValueTask DisposeAsync()
@@ -69,6 +77,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:SigningKeys:0:Id", "k1");
         builder.UseSetting("Jwt:SigningKeys:0:Secret", SigningKey);
         builder.UseSetting("Cors:AllowedOrigins:0", AllowedOrigin);
+        // Prices stand still for the shared server; PriceSimulatorTests has its own server and database.
+        builder.UseSetting("PriceSimulator:Enabled", "false");
         // Generous limits for the shared server; rate limiting has its own server in RateLimitTests.
         builder.UseSetting("RateLimits:Login:PermitLimit", "10000");
         builder.UseSetting("RateLimits:Login:WindowSeconds", "60");

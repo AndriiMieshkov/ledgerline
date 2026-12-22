@@ -13,8 +13,8 @@ shares held and a position-size limit, executed at the instrument's reference pr
 audited. There is no real money and no live market data.
 
 Market orders, and limit orders already at or better than the reference price, fill as soon as
-they are placed. Other limit orders stay open, with their cash or shares reserved, until they
-are cancelled.
+they are placed. Other limit orders stay open, with their cash or shares reserved, until the price
+reaches them or they are cancelled. A built-in simulator moves the prices every two seconds.
 
 ![Signing in as the demo trader, opening the portfolio and placing a limit order that fills at once](docs/media/place-order.gif)
 

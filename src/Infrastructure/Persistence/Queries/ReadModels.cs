@@ -3,6 +3,7 @@ using Ledgerline.Application.Common;
 using Ledgerline.Domain.Common;
 using Ledgerline.Domain.Orders;
 using Ledgerline.Domain.Portfolios;
+using Ledgerline.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ledgerline.Infrastructure.Persistence.Queries;
@@ -82,6 +83,26 @@ internal sealed class OrderQueries(LedgerlineDbContext context) : IOrderQueries
             .ToListAsync(cancellationToken);
 
         return new PagedList<OrderDto>([.. rows.Select(r => OrderDto.From(r.Order, r.Version))], page, pageSize, total);
+    }
+
+    // The same rule as PaperExecution.IsMarketable, which decides again before the fill.
+    public async Task<IReadOnlyList<Guid>> ListMarketableAsync(CancellationToken cancellationToken)
+    {
+        var ids = await context.Orders.AsNoTracking()
+            .Where(o => o.Status == OrderStatus.Accepted && o.LimitPrice != null)
+            .Join(context.Instruments, o => o.Symbol, i => i.Id, (o, i) => new
+            {
+                Order = o,
+                Price = EF.Property<decimal>(i, InstrumentConfiguration.ReferencePriceField),
+            })
+            .Where(x => x.Order.Side == OrderSide.Buy
+                ? x.Price <= x.Order.LimitPrice!.Amount
+                : x.Price >= x.Order.LimitPrice!.Amount)
+            .OrderBy(x => x.Order.CreatedAt)
+            .ThenBy(x => x.Order.Id)
+            .Select(x => x.Order.Id)
+            .ToListAsync(cancellationToken);
+        return [.. ids.Select(id => id.Value)];
     }
 
     private IQueryable<Order> VisibleOrders(string? ownerId) =>

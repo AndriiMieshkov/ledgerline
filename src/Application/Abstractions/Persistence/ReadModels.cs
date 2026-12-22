@@ -21,6 +21,9 @@ public interface IOrderQueries
     /// <summary>Returns <c>null</c> when the portfolio does not exist or is not visible; newest orders first.</summary>
     Task<PagedList<OrderDto>?> ListAsync(
         Guid portfolioId, string? ownerId, OrderStatus? status, int page, int pageSize, CancellationToken cancellationToken);
+
+    /// <summary>Open limit orders, of every owner, that the current reference prices reach; oldest first. System use only.</summary>
+    Task<IReadOnlyList<Guid>> ListMarketableAsync(CancellationToken cancellationToken);
 }
 
 public interface IInstrumentQueries

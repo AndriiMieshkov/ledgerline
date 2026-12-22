@@ -38,6 +38,9 @@ internal sealed class InstrumentRepository(LedgerlineDbContext context) : IInstr
 {
     public Task<Instrument?> GetAsync(Symbol symbol, CancellationToken cancellationToken) =>
         context.Instruments.FirstOrDefaultAsync(i => i.Id == symbol, cancellationToken);
+
+    public async Task<IReadOnlyList<Instrument>> ListAsync(CancellationToken cancellationToken) =>
+        await context.Instruments.OrderBy(i => i.Id).ToListAsync(cancellationToken);
 }
 
 internal sealed class AuditLog(LedgerlineDbContext context) : IAuditLog

@@ -1,0 +1,105 @@
+using Ledgerline.Application.Abstractions.Messaging;
+using Ledgerline.Application.Abstractions.Persistence;
+using Ledgerline.Application.Common;
+using Ledgerline.Application.Instruments;
+using Ledgerline.Application.Orders;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Ledgerline.Infrastructure.Market;
+
+/// <summary>
+/// Moves prices on a timer and then fills the resting limit orders the new prices reach. Each step
+/// runs through the normal command pipeline in its own scope and transaction, so one order that
+/// cannot fill does not hold back the prices or the other orders.
+/// </summary>
+internal sealed partial class PriceSimulator(
+    IServiceScopeFactory scopes,
+    IOptions<PriceSimulatorOptions> options,
+    TimeProvider clock,
+    ILogger<PriceSimulator> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        if (!options.Value.Enabled)
+        {
+            return;
+        }
+
+        LogStarted(logger, options.Value.IntervalSeconds, options.Value.MaxMovePercent);
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(options.Value.IntervalSeconds), clock);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stoppingToken))
+            {
+                await TickAsync(stoppingToken);
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Normal shutdown.
+        }
+    }
+
+    internal async Task TickAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SendAsync<AdvancePricesCommand, IReadOnlyList<InstrumentDto>>(new AdvancePricesCommand(), cancellationToken);
+            foreach (var orderId in await MarketableOrdersAsync(cancellationToken))
+            {
+                await FillAsync(orderId, cancellationToken);
+            }
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // For example the database is restarting. The next tick tries again.
+            LogTickFailed(logger, exception);
+        }
+    }
+
+    private async Task FillAsync(Guid orderId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SendAsync<FillRestingOrderCommand, bool>(new FillRestingOrderCommand(orderId), cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            // The owner cancelled it or traded at the same moment. If it is still open, the next tick sees it.
+            LogFillConflict(logger, orderId);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            LogFillFailed(logger, exception, orderId);
+        }
+    }
+
+    private async Task<IReadOnlyList<Guid>> MarketableOrdersAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IOrderQueries>().ListMarketableAsync(cancellationToken);
+    }
+
+    private async Task SendAsync<TCommand, TResponse>(TCommand command, CancellationToken cancellationToken)
+        where TCommand : ICommand<TResponse>
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ICommandHandler<TCommand, TResponse>>().HandleAsync(command, cancellationToken);
+    }
+
+    [LoggerMessage(EventId = 2000, Level = LogLevel.Information,
+        Message = "Price simulator started: a tick every {IntervalSeconds} s, moves up to {MaxMovePercent} %")]
+    private static partial void LogStarted(ILogger logger, int intervalSeconds, decimal maxMovePercent);
+
+    [LoggerMessage(EventId = 2001, Level = LogLevel.Error, Message = "Price simulator tick failed; retrying on the next tick")]
+    private static partial void LogTickFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 2002, Level = LogLevel.Information, Message = "Order {OrderId} changed while it was being filled")]
+    private static partial void LogFillConflict(ILogger logger, Guid orderId);
+
+    [LoggerMessage(EventId = 2003, Level = LogLevel.Error, Message = "Filling resting order {OrderId} failed")]
+    private static partial void LogFillFailed(ILogger logger, Exception exception, Guid orderId);
+}

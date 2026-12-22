@@ -3,6 +3,13 @@
 All notable changes to Ledgerline. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Price simulator: reference prices take a small random step every two seconds, and resting limit
+  orders fill when the price reaches them.
+
 ## [0.1.0] - 2026-12-21
 
 The first release: one secure, tested slice from the browser to the database. A trader signs in,
