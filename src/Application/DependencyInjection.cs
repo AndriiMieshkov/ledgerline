@@ -28,6 +28,10 @@ public static class DependencyInjection
         services.AddCommand<PlaceOrderCommand, OrderDto, PlaceOrderHandler>();
         services.AddCommand<CancelOrderCommand, OrderDto, CancelOrderHandler>();
 
+        // System commands, sent by the price simulator; no endpoint exposes them.
+        services.AddCommand<AdvancePricesCommand, IReadOnlyList<InstrumentDto>, AdvancePricesHandler>();
+        services.AddCommand<FillRestingOrderCommand, bool, FillRestingOrderHandler>();
+
         services.AddQuery<ListPortfoliosQuery, IReadOnlyList<PortfolioDto>, ListPortfoliosHandler>();
         services.AddQuery<GetPortfolioQuery, PortfolioDto, GetPortfolioHandler>();
         services.AddQuery<GetOrderQuery, OrderDto, GetOrderHandler>();

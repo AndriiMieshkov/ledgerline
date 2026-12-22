@@ -30,6 +30,9 @@ public interface IOrderRepository
 public interface IInstrumentRepository
 {
     Task<Instrument?> GetAsync(Symbol symbol, CancellationToken cancellationToken);
+
+    /// <summary>Every instrument, ordered by symbol so a seeded price walk is repeatable.</summary>
+    Task<IReadOnlyList<Instrument>> ListAsync(CancellationToken cancellationToken);
 }
 
 public interface IAuditLog

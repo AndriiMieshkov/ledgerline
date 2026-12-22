@@ -17,5 +17,6 @@ internal static class BuildTimeOpenApi
         ["Jwt:SigningKeys:0:Id"] = "openapi-build",
         ["Jwt:SigningKeys:0:Secret"] = Convert.ToBase64String(new byte[32]),
         ["DemoData:Enabled"] = "false",
+        ["PriceSimulator:Enabled"] = "false",
     };
 }
