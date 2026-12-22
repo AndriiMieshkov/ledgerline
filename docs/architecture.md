@@ -59,8 +59,29 @@ when it is marketable at the instrument's reference price: always for a market o
 limit order when the reference is at or below a buy limit, or at or above a sell limit. The fill
 goes through `Portfolio.FillOrder`, so cash, positions and the order change in one aggregate
 operation and one transaction, and `OrderFilled` is audited like every other change. Other limit
-orders stay `Accepted` with their cash or shares reserved until they are cancelled; the price
-simulator in week 2 will fill them as prices move.
+orders stay `Accepted` with their cash or shares reserved until they are cancelled or the price
+reaches them.
+
+## Price simulator
+
+`PriceSimulator` (a `BackgroundService` in Infrastructure) stands in for a market data feed. On
+every tick, two seconds apart by default, it:
+
+1. sends `AdvancePricesCommand`: each instrument takes one step of `PriceWalk`, a random walk
+   bounded to a small percentage per tick, floored above zero and rounded by `Money`;
+2. lists the open limit orders the new prices reach and sends one `FillRestingOrderCommand` per
+   order, which checks again and fills through `PaperExecution`.
+
+Both go through the command pipeline above, each in its own scope and transaction. An order that
+cannot fill is logged and does not hold back the others; a tick that fails (say, during a database
+restart) is logged and the next one tries again. Every open order is checked on each tick, not only
+those whose limit was just crossed, so an order placed while the price moved is not missed.
+If the owner cancels at the same moment, the row versions let only one side win. Fills are audited
+with the actor `system`.
+
+Settings are under `PriceSimulator`: `Enabled`, `IntervalSeconds`, `MaxMovePercent` and an optional
+`Seed` for a repeatable price path. Prices are stored in `Instruments`, so they survive a restart.
+Enable it in one API instance only: two would move prices twice as fast.
 
 ## Idempotency
 
