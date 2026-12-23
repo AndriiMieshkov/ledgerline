@@ -72,7 +72,9 @@ every tick, two seconds apart by default, it:
 2. lists the open limit orders the new prices reach and sends one `FillRestingOrderCommand` per
    order, which checks again and fills through `PaperExecution`.
 
-Both go through the command pipeline above, each in its own scope and transaction. An order that
+Then it publishes the new prices to connected browsers (see below).
+
+Both commands go through the command pipeline above, each in its own scope and transaction. An order that
 cannot fill is logged and does not hold back the others; a tick that fails (say, during a database
 restart) is logged and the next one tries again. Every open order is checked on each tick, not only
 those whose limit was just crossed, so an order placed while the price moved is not missed.
@@ -82,6 +84,28 @@ with the actor `system`.
 Settings are under `PriceSimulator`: `Enabled`, `IntervalSeconds`, `MaxMovePercent` and an optional
 `Seed` for a repeatable price path. Prices are stored in `Instruments`, so they survive a restart.
 Enable it in one API instance only: two would move prices twice as fast.
+
+## Live prices
+
+After each tick the simulator hands the prices to `IPriceFeed`, an Application port that the API
+implements with SignalR. `PriceHub` at `/hubs/prices` sends one message, `PricesChanged`, to every
+signed-in user:
+
+```json
+{"at":"2026-12-23T10:00:00+00:00","prices":[{"symbol":"MSFT","price":{"amount":421.5,"currency":"USD"}}]}
+```
+
+- One way: clients call nothing on the hub, and it carries public prices only, never user data.
+- WebSockets only. Connect with `skipNegotiation`; without the long-polling fallback there are no
+  sticky sessions to arrange.
+- Prices are published after the tick's fills are saved, so a client that reloads its orders on a
+  tick sees them.
+- Best effort: a missed tick is not resent, because the next one carries every price. A client
+  loads `GET /api/v1/instruments` first and then follows the stream.
+- The connection closes when its access token expires; the client reconnects with a fresh one.
+
+With several API instances this needs a SignalR backplane, because a tick reaches only the clients
+of the instance that ran it.
 
 ## Idempotency
 

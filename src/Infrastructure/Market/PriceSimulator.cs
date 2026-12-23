@@ -1,3 +1,4 @@
+using Ledgerline.Application.Abstractions;
 using Ledgerline.Application.Abstractions.Messaging;
 using Ledgerline.Application.Abstractions.Persistence;
 using Ledgerline.Application.Common;
@@ -11,12 +12,13 @@ using Microsoft.Extensions.Options;
 namespace Ledgerline.Infrastructure.Market;
 
 /// <summary>
-/// Moves prices on a timer and then fills the resting limit orders the new prices reach. Each step
+/// Moves prices on a timer, fills the resting limit orders the new prices reach, then publishes the prices. Each step
 /// runs through the normal command pipeline in its own scope and transaction, so one order that
 /// cannot fill does not hold back the prices or the other orders.
 /// </summary>
 internal sealed partial class PriceSimulator(
     IServiceScopeFactory scopes,
+    IPriceFeed feed,
     IOptions<PriceSimulatorOptions> options,
     TimeProvider clock,
     ILogger<PriceSimulator> logger) : BackgroundService
@@ -47,11 +49,15 @@ internal sealed partial class PriceSimulator(
     {
         try
         {
-            await SendAsync<AdvancePricesCommand, IReadOnlyList<InstrumentDto>>(new AdvancePricesCommand(), cancellationToken);
+            var moved = await SendAsync<AdvancePricesCommand, IReadOnlyList<InstrumentDto>>(new AdvancePricesCommand(), cancellationToken);
             foreach (var orderId in await MarketableOrdersAsync(cancellationToken))
             {
                 await FillAsync(orderId, cancellationToken);
             }
+
+            // Last, so a client that reloads its orders on a tick already sees the fills.
+            await feed.PublishAsync(
+                new PriceTick(clock.GetUtcNow(), [.. moved.Value.Select(i => new PriceDto(i.Symbol, i.ReferencePrice))]), cancellationToken);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -83,11 +89,11 @@ internal sealed partial class PriceSimulator(
         return await scope.ServiceProvider.GetRequiredService<IOrderQueries>().ListMarketableAsync(cancellationToken);
     }
 
-    private async Task SendAsync<TCommand, TResponse>(TCommand command, CancellationToken cancellationToken)
+    private async Task<Result<TResponse>> SendAsync<TCommand, TResponse>(TCommand command, CancellationToken cancellationToken)
         where TCommand : ICommand<TResponse>
     {
         await using var scope = scopes.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<ICommandHandler<TCommand, TResponse>>().HandleAsync(command, cancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<ICommandHandler<TCommand, TResponse>>().HandleAsync(command, cancellationToken);
     }
 
     [LoggerMessage(EventId = 2000, Level = LogLevel.Information,

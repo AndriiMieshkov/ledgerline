@@ -1,5 +1,6 @@
 using Ledgerline.Api;
 using Ledgerline.Api.Http;
+using Ledgerline.Api.Hubs;
 using Ledgerline.Api.Logging;
 using Ledgerline.Application;
 using Ledgerline.Infrastructure;
@@ -81,6 +82,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 }).AllowAnonymous();
 
 app.MapApiV1();
+app.MapHubs();
 
 await app.RunAsync();
 

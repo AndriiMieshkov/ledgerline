@@ -153,6 +153,22 @@ public sealed class PriceSimulatorTests(MarketDatabase market) : IClassFixture<M
         Assert.Equal(OrderStatus.Cancelled, (await LoadAsync(server, order)).Order.Status);
     }
 
+    [Fact]
+    public async Task A_tick_streams_the_stored_prices_to_connected_clients()
+    {
+        await using var server = Server(Rises);
+        var token = await ApiFactory.SignInAsync(market.Api.AnonymousClient(), await market.Api.CreateUserAsync(Roles.Viewer));
+        await using var connection = PriceStreamClient.Create(server, token);
+        await connection.StartReceivingAsync(server);
+        var next = connection.NextTickAsync();
+
+        await TickAsync(server);
+
+        var streamed = (await next).GetProperty("prices").EnumerateArray().ToDictionary(
+            p => Symbol.Of(p.GetProperty("symbol").GetString()!), p => Usd(p.GetProperty("price").GetProperty("amount").GetDecimal()));
+        Assert.Equal(await PricesAsync(server), streamed);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Ledgerline.Api.Auth;
 using Ledgerline.Api.Endpoints;
 using Ledgerline.Api.Http;
+using Ledgerline.Api.Hubs;
 using Ledgerline.Application.Abstractions;
 
 namespace Ledgerline.Api;
@@ -16,6 +17,7 @@ internal static class ApiServices
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
         services.AddAuth();
+        services.AddHubs();
         services.AddApiRateLimiting(configuration);
         services.AddTrustedProxies(configuration);
         services.AddCorsAllowlist(configuration);

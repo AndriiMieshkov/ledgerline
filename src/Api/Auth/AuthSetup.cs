@@ -1,3 +1,4 @@
+using Ledgerline.Api.Hubs;
 using Ledgerline.Application.Abstractions;
 using Ledgerline.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -26,6 +27,20 @@ internal static class AuthSetup
             .Configure<IOptions<JwtOptions>, SigningKeyRing>((bearer, jwt, keys) =>
             {
                 bearer.MapInboundClaims = false;
+                // Browsers cannot set headers on a WebSocket, so the price hub, and only the hub,
+                // also takes the token from the query string. Neither nginx nor the API logs it.
+                bearer.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        if (context.Request.Path.StartsWithSegments(PriceHub.Path))
+                        {
+                            context.Token = context.Request.Query["access_token"];
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                };
                 bearer.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidIssuer = jwt.Value.Issuer,

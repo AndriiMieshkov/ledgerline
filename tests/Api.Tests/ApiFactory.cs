@@ -51,6 +51,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await _database.StartAsync();
         await CreateDatabaseAsync("Ledgerline");
+
+        // WebApplicationFactory starts lazily and without a lock, so parallel tests could start two
+        // servers and split in-memory state such as hub connections. Start the one server here.
+        _ = Server;
     }
 
     /// <summary>A migrated database of its own, for tests that change shared data such as prices. Returns its connection string.</summary>

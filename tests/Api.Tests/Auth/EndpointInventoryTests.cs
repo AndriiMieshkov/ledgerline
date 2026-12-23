@@ -37,6 +37,18 @@ public sealed partial class EndpointInventoryTests(ApiFactory api)
     }
 
     [Fact]
+    public void Nothing_is_mapped_outside_the_api_except_health_checks_and_the_price_hub()
+    {
+        var others = Routes()
+            .Select(r => r.Route)
+            .Where(r => !r.Contains(" /api/", StringComparison.Ordinal) && !r.StartsWith("GET /openapi/", StringComparison.Ordinal))
+            .Select(r => r[(r.IndexOf(' ', StringComparison.Ordinal) + 1)..])
+            .Distinct();
+
+        Assert.Equal(["/health/live", "/health/ready", "/hubs/prices", "/hubs/prices/negotiate"], others.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void Only_sign_in_and_health_endpoints_allow_anonymous_callers()
     {
         var anonymous = Routes()
