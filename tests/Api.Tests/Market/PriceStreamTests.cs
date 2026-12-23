@@ -27,10 +27,38 @@ internal static class PriceStreamClient
                 .ConnectAsync(new Uri($"https://localhost{Path}{(token is null ? "" : $"?access_token={token}")}"), ct);
         }).Build();
 
+    /// <summary>
+    /// Connects and waits until broadcasts arrive. The client is "started" once the handshake is
+    /// answered, but the server adds it to the audience just after that, so a message sent straight
+    /// away can miss it. Empty ticks probe for that moment; <see cref="NextTickAsync"/> ignores them.
+    /// </summary>
+    public static async Task StartReceivingAsync(this HubConnection connection, WebApplicationFactory<Program> server)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var receiving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var probe = connection.On<JsonElement>("PricesChanged", _ => receiving.TrySetResult());
+        await connection.StartAsync(ct);
+
+        var feed = server.Services.GetRequiredService<IPriceFeed>();
+        for (var waited = TimeSpan.Zero; !receiving.Task.IsCompleted; waited += TimeSpan.FromMilliseconds(50))
+        {
+            Assert.True(waited < Timeout, "The connection never received a broadcast.");
+            await feed.PublishAsync(new PriceTick(DateTimeOffset.UnixEpoch, []), ct);
+            await Task.WhenAny(receiving.Task, Task.Delay(50, ct));
+        }
+    }
+
+    /// <summary>The next tick that carries prices. Call it before publishing.</summary>
     public static Task<JsonElement> NextTickAsync(this HubConnection connection)
     {
         var received = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
-        connection.On<JsonElement>("PricesChanged", tick => received.TrySetResult(tick));
+        connection.On<JsonElement>("PricesChanged", tick =>
+        {
+            if (tick.GetProperty("prices").GetArrayLength() > 0)
+            {
+                received.TrySetResult(tick);
+            }
+        });
         return received.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
     }
 }
@@ -46,8 +74,8 @@ public sealed class PriceStreamTests(ApiFactory api)
     public async Task Every_role_receives_published_prices(string role)
     {
         await using var connection = PriceStreamClient.Create(api, await TokenAsync(role));
+        await connection.StartReceivingAsync(api);
         var next = connection.NextTickAsync();
-        await connection.StartAsync(Ct);
 
         var at = new DateTimeOffset(2026, 12, 23, 10, 0, 0, TimeSpan.Zero);
         await PublishAsync(api, new PriceTick(at, [new PriceDto("MSFT", new MoneyDto(421.5m, "USD"))]));

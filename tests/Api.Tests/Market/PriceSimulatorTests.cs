@@ -159,8 +159,8 @@ public sealed class PriceSimulatorTests(MarketDatabase market) : IClassFixture<M
         await using var server = Server(Rises);
         var token = await ApiFactory.SignInAsync(market.Api.AnonymousClient(), await market.Api.CreateUserAsync(Roles.Viewer));
         await using var connection = PriceStreamClient.Create(server, token);
+        await connection.StartReceivingAsync(server);
         var next = connection.NextTickAsync();
-        await connection.StartAsync(Ct);
 
         await TickAsync(server);
 
