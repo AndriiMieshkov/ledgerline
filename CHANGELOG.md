@@ -9,6 +9,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Price simulator: reference prices take a small random step every two seconds, and resting limit
   orders fill when the price reaches them.
+- Live price stream: signed-in clients receive every tick over a SignalR WebSocket at `/hubs/prices`.
 
 ## [0.1.0] - 2026-12-21
 
