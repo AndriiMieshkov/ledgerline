@@ -12,7 +12,7 @@ internal sealed class SensitiveDataMasking : ILogEventEnricher
     public const string Mask = "***";
 
     private static readonly string[] SensitiveFragments =
-        ["password", "secret", "token", "authorization", "cookie", "apikey", "api_key", "connectionstring", "idempotencykey"];
+        ["password", "secret", "token", "authorization", "cookie", "apikey", "api_key", "connectionstring", "idempotencykey", "querystring"];
 
     public static bool IsSensitive(string name) =>
         SensitiveFragments.Any(fragment => name.Contains(fragment, StringComparison.OrdinalIgnoreCase));

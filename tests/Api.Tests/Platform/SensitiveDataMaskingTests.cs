@@ -12,6 +12,7 @@ public sealed class SensitiveDataMaskingTests
     [InlineData("Authorization")]
     [InlineData("ConnectionString")]
     [InlineData("IdempotencyKey")]
+    [InlineData("QueryString")]
     public void Sensitive_top_level_properties_are_masked(string name)
     {
         var logEvent = Event(new LogEventProperty(name, new ScalarValue("s3cr3t")));
