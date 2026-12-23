@@ -19,6 +19,9 @@ public sealed class RateLimitSettings
 
     /// <summary>Per user: the strictest, since every order reserves cash and writes to the database.</summary>
     public WindowLimit Orders { get; init; } = new() { PermitLimit = 10, WindowSeconds = 60 };
+
+    /// <summary>Live price connections one user may hold open at once: a few tabs and devices.</summary>
+    public int OpenStreams { get; init; } = 10;
 }
 
 public sealed class WindowLimit
@@ -33,6 +36,7 @@ internal static class RateLimiting
     public const string Login = "login";
     public const string Refresh = "refresh";
     public const string Orders = "orders";
+    public const string Streams = "streams";
 
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
@@ -45,8 +49,13 @@ internal static class RateLimiting
 
             options.AddPolicy(Login, http => Window(http, s => s.Login, ClientIp(http)));
             options.AddPolicy(Refresh, http => Window(http, s => s.Refresh, ClientIp(http)));
-            options.AddPolicy(Orders, http => Window(http, s => s.Orders,
-                http.User.FindFirst(AccessTokenIssuer.SubjectClaim)?.Value ?? ClientIp(http)));
+            options.AddPolicy(Orders, http => Window(http, s => s.Orders, UserOrIp(http)));
+            // A WebSocket is one request that lasts as long as the connection, so this counts open ones.
+            options.AddPolicy(Streams, http => RateLimitPartition.GetConcurrencyLimiter(UserOrIp(http), _ => new ConcurrencyLimiterOptions
+            {
+                PermitLimit = Settings(http).OpenStreams,
+                QueueLimit = 0,
+            }));
         });
 
         return services;
@@ -54,7 +63,7 @@ internal static class RateLimiting
 
     private static RateLimitPartition<string> Window(HttpContext http, Func<RateLimitSettings, WindowLimit> pick, string key)
     {
-        var limit = pick(http.RequestServices.GetRequiredService<IOptionsMonitor<RateLimitSettings>>().CurrentValue);
+        var limit = pick(Settings(http));
         return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = limit.PermitLimit,
@@ -62,6 +71,12 @@ internal static class RateLimiting
             QueueLimit = 0,
         });
     }
+
+    private static RateLimitSettings Settings(HttpContext http) =>
+        http.RequestServices.GetRequiredService<IOptionsMonitor<RateLimitSettings>>().CurrentValue;
+
+    private static string UserOrIp(HttpContext http) =>
+        http.User.FindFirst(AccessTokenIssuer.SubjectClaim)?.Value ?? ClientIp(http);
 
     /// <summary>The client address after trusted forwarded headers were applied (see UseForwardedHeaders).</summary>
     private static string ClientIp(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
