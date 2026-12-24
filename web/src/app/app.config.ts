@@ -7,7 +7,7 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { catchError, firstValueFrom, of } from 'rxjs';
 import { routes } from './app.routes';
 import { provideApiConfiguration } from './core/api/generated/api-configuration';
 import { authInterceptor } from './core/auth/auth.interceptor';
@@ -26,6 +26,13 @@ export const appConfig: ApplicationConfig = {
     // Same origin: nginx (Compose) or the dev-server proxy forwards /api to the API.
     provideApiConfiguration(''),
     // After a reload the access token is gone; the refresh cookie restores the session if it is still valid.
-    provideAppInitializer(() => firstValueFrom(inject(SessionRefresher).refresh())),
+    // If the server cannot be reached the app still starts, signed out.
+    provideAppInitializer(() =>
+      firstValueFrom(
+        inject(SessionRefresher)
+          .refresh()
+          .pipe(catchError(() => of(false))),
+      ),
+    ),
   ],
 };

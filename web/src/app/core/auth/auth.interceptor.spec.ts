@@ -13,7 +13,11 @@ describe('authInterceptor', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
     });
     http = TestBed.inject(HttpClient);
     backend = TestBed.inject(HttpTestingController);
@@ -83,6 +87,30 @@ describe('authInterceptor', () => {
     expect(failed).toBe(true);
     expect(session.isSignedIn()).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/login'], expect.objectContaining({ queryParams: expect.any(Object) }));
+  });
+
+  it('keeps the session when the refresh fails because the server is unavailable', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    let status: number | undefined;
+    http.get('/api/v1/portfolios').subscribe({ error: (e: { status: number }) => (status = e.status) });
+
+    backend.expectOne('/api/v1/portfolios').flush(null, unauthorized);
+    backend.expectOne('/api/v1/auth/refresh').flush(null, { status: 503, statusText: 'Service Unavailable' });
+
+    expect(status).toBe(503);
+    expect(session.isSignedIn()).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('stays signed out when a refresh answers after the user signed out', () => {
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    http.get('/api/v1/portfolios').subscribe({ error: () => undefined });
+    backend.expectOne('/api/v1/portfolios').flush(null, unauthorized);
+
+    session.clear();
+    backend.expectOne('/api/v1/auth/refresh').flush(tokenResponse('late-token'));
+
+    expect(session.isSignedIn()).toBe(false);
   });
 
   it('leaves non-API requests alone', () => {
