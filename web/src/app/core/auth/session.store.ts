@@ -8,7 +8,8 @@ interface SessionState {
   user: AuthenticatedUser | null;
   /** Held in memory only, never in localStorage or sessionStorage (see ADR-003). */
   accessToken: string | null;
-  expiresAt: string | null;
+  /** Epoch milliseconds on this device's clock, which may disagree with the server's. */
+  expiresAt: number | null;
 }
 
 const signedOut: SessionState = { user: null, accessToken: null, expiresAt: null };
@@ -23,7 +24,11 @@ export const SessionStore = signalStore(
   })),
   withMethods((store) => ({
     signIn(session: AccessTokenResponse): void {
-      patchState(store, { user: session.user, accessToken: session.accessToken, expiresAt: session.expiresAt });
+      patchState(store, {
+        user: session.user,
+        accessToken: session.accessToken,
+        expiresAt: Date.now() + session.expiresIn * 1000,
+      });
     },
     clear(): void {
       patchState(store, signedOut);

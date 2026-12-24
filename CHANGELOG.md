@@ -10,6 +10,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Price simulator: reference prices take a small random step every two seconds, and resting limit
   orders fill when the price reaches them.
 - Live price stream: signed-in clients receive every tick over a SignalR WebSocket at `/hubs/prices`.
+- The web app follows the price stream, reconnects by itself with backoff and jitter, and shows the
+  connection status in the header.
+
+### Fixed
+
+- A failed token refresh signs the user out only when the server rejects it, no longer when the
+  server cannot be reached.
+- A token refresh that finishes after sign-out no longer restores the session.
 
 ## [0.1.0] - 2026-12-21
 

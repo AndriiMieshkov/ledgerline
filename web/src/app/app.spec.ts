@@ -2,15 +2,25 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { concat, NEVER, of } from 'rxjs';
 import { App } from './app';
 import { SessionStore } from './core/auth/session.store';
 import { tokenResponse } from './core/auth/testing';
+import { PriceConnection } from './core/market/price-connection';
 
 describe('App shell', () => {
+  const open = vi.fn();
+
   beforeEach(async () => {
+    open.mockReset().mockReturnValue(NEVER);
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: PriceConnection, useValue: { open } },
+      ],
     }).compileComponents();
   });
 
@@ -41,6 +51,22 @@ describe('App shell', () => {
     expect(links(await render(['viewer']))).toEqual(['Portfolios']);
     TestBed.inject(SessionStore).clear();
     expect(links(await render(['admin']))).toEqual(['Portfolios']);
+  });
+
+  it('streams prices only while signed in', async () => {
+    await render();
+    expect(open).not.toHaveBeenCalled();
+
+    TestBed.inject(SessionStore).signIn(tokenResponse('t'));
+    TestBed.tick();
+
+    expect(open).toHaveBeenCalledExactlyOnceWith('t');
+  });
+
+  it('says in words that prices are live', async () => {
+    open.mockReturnValue(concat(of({ kind: 'open' }), NEVER));
+
+    expect((await render(['viewer'])).querySelector('app-connection-status')?.textContent).toContain('Prices: Live');
   });
 
   it('shows the signed-in email', async () => {

@@ -8,6 +8,7 @@
       }
     </nav>
     <div class="account">
+      <app-connection-status [status]="prices.status()" />
       <span class="email">{{ session.user()?.email }}</span>
       <button type="button" (click)="signOut()">Sign out</button>
     </div>

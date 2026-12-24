@@ -40,3 +40,22 @@ test('a viewer sees the portfolio but no order ticket', async ({ page }) => {
   await page.goto('/trade');
   await expect(page).toHaveURL(/\/(forbidden|login)/);
 });
+
+test('live prices reconnect after the connection drops', async ({ page }) => {
+  let drop: (() => Promise<void>) | undefined;
+  await page.routeWebSocket(/\/hubs\/prices/, (socket) => {
+    socket.connectToServer();
+    drop = () => socket.close({ code: 1012, reason: 'Service restart' });
+  });
+
+  await signIn(page, 'viewer');
+  const status = page.locator('app-connection-status');
+  await expect(status).toContainText('Live');
+
+  await drop?.();
+  await expect(status).toContainText('Reconnecting');
+  await expect(status).toContainText('Live');
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(status).toHaveCount(0);
+});
