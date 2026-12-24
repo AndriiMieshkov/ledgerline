@@ -104,6 +104,17 @@ signed-in user:
   loads `GET /api/v1/instruments` first and then follows the stream.
 - The connection closes when its access token expires; the client reconnects with a fresh one.
 
+In the web app one connection serves every page: `PriceConnection` adapts the SignalR client to an
+observable, `PriceStream` decides when to reconnect, and `PriceStore` holds the latest prices and
+the connection status shown in the header.
+
+- Reconnects use exponential backoff from 1 to 30 seconds with jitter, so clients dropped by one
+  restart do not all return at once. Only a received price resets the delay.
+- An attempt is given up after 10 seconds, because a proxy in front of a dead server can hang.
+- An expired token is refreshed first, through the same single-flight refresh as the API calls.
+  Only a rejected refresh ends the session; an unreachable server does not sign anyone out.
+- Signing out closes the connection, cancels a waiting retry and clears the prices.
+
 With several API instances this needs a SignalR backplane, because a tick reaches only the clients
 of the instance that ran it.
 
