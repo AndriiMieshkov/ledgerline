@@ -1,6 +1,7 @@
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { CurrencyPipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { LivePrice } from './live-price';
 import { PositionView } from './portfolio.adapter';
 import {
   filterPositions,
@@ -35,7 +36,7 @@ const COLUMNS: readonly Column[] = [
  */
 @Component({
   selector: 'app-positions-table',
-  imports: [ScrollingModule, CurrencyPipe, DecimalPipe, PercentPipe],
+  imports: [ScrollingModule, CurrencyPipe, DecimalPipe, LivePrice, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="toolbar">
@@ -77,7 +78,9 @@ const COLUMNS: readonly Column[] = [
               }
             </span>
             <span role="cell">{{ row.averageCost | currency: currency() }}</span>
-            <span role="cell">{{ row.marketPrice | currency: currency() }}</span>
+            <span role="cell">
+              <app-live-price [symbol]="row.symbol" [price]="row.marketPrice" [currency]="currency()" />
+            </span>
             <span role="cell">{{ row.marketValue | currency: currency() }}</span>
             <span role="cell" class="pnl" [class.gain]="row.unrealisedPnl > 0" [class.loss]="row.unrealisedPnl < 0">
               {{ row.unrealisedPnl | currency: currency() }}

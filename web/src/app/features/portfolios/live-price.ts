@@ -1,0 +1,82 @@
+import { CurrencyPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, input, linkedSignal } from '@angular/core';
+
+interface Move {
+  readonly symbol: string;
+  /** Rounded to what is shown, so an invisible change shows no arrow. */
+  readonly price: number;
+  readonly direction: 'up' | 'down' | null;
+  /** Counts changes; a new value recreates the element, which restarts the highlight. */
+  readonly count: number;
+}
+
+/** A price with its last move: an arrow and a word say the direction, the short tint repeats it. */
+@Component({
+  selector: 'app-live-price',
+  imports: [CurrencyPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @for (move of [move()]; track move.count) {
+      <span class="price" [attr.data-move]="move.direction">
+        @if (move.direction) {
+          <span class="arrow" aria-hidden="true">{{ move.direction === 'up' ? '▲' : '▼' }}</span>
+          <span class="visually-hidden">{{ move.direction }} to </span>
+        }
+        {{ move.price | currency: currency() }}
+      </span>
+    }
+  `,
+  styles: `
+    .price {
+      display: inline-block;
+      padding: 0.1rem 0.3rem;
+      margin-right: -0.3rem;
+      border-radius: 0.3rem;
+    }
+    .arrow {
+      font-size: 0.65rem;
+    }
+    [data-move='up'] {
+      --move: var(--success);
+    }
+    [data-move='down'] {
+      --move: var(--danger);
+    }
+    [data-move] {
+      animation: tint 1s ease-out;
+    }
+    [data-move] .arrow {
+      color: var(--move);
+    }
+    @keyframes tint {
+      from {
+        background: color-mix(in srgb, var(--move) 25%, transparent);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      [data-move] {
+        animation: none;
+      }
+    }
+  `,
+})
+export class LivePrice {
+  readonly symbol = input.required<string>();
+  readonly price = input.required<number>();
+  readonly currency = input.required<string>();
+
+  protected readonly move = linkedSignal<{ symbol: string; price: number }, Move>({
+    source: () => ({ symbol: this.symbol(), price: Math.round(this.price() * 100) / 100 }),
+    computation: ({ symbol, price }, previous) => {
+      const last = previous?.value;
+      // Virtual scroll reuses rows, so another symbol's price is not a move.
+      if (last?.symbol !== symbol) {
+        return { symbol, price, direction: null, count: (last?.count ?? 0) + 1 };
+      }
+
+      return price === last.price
+        ? last
+        : { symbol, price, direction: price > last.price ? 'up' : 'down', count: last.count + 1 };
+    },
+  });
+}
