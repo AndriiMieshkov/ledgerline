@@ -11,6 +11,9 @@ public sealed class RateLimitSettings
 {
     public const string SectionName = "RateLimits";
 
+    /// <summary>Per user: every endpoint without a stricter limit, mostly reads. The app needs a few a second at its busiest.</summary>
+    public BucketLimit Default { get; init; } = new() { Burst = 100, PerSecond = 5 };
+
     /// <summary>Per client IP: slows password guessing across accounts (lockout covers a single account).</summary>
     public WindowLimit Login { get; init; } = new() { PermitLimit = 5, WindowSeconds = 60 };
 
@@ -34,8 +37,17 @@ public sealed class WindowLimit
     public int WindowSeconds { get; init; }
 }
 
+/// <summary>Allows short bursts, such as several tabs loading at once, but only a modest steady rate.</summary>
+public sealed class BucketLimit
+{
+    public int Burst { get; init; }
+
+    public int PerSecond { get; init; }
+}
+
 internal static class RateLimiting
 {
+    public const string Default = "default";
     public const string Login = "login";
     public const string Refresh = "refresh";
     public const string Orders = "orders";
@@ -51,6 +63,13 @@ internal static class RateLimiting
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = WriteRejectionAsync;
 
+            options.AddPolicy(Default, http => RateLimitPartition.GetTokenBucketLimiter(UserOrIp(http), _ => new TokenBucketRateLimiterOptions
+            {
+                TokenLimit = Settings(http).Default.Burst,
+                TokensPerPeriod = Settings(http).Default.PerSecond,
+                ReplenishmentPeriod = TimeSpan.FromSeconds(1),
+                QueueLimit = 0,
+            }));
             options.AddPolicy(Login, http => Window(http, s => s.Login, ClientIp(http)));
             options.AddPolicy(Refresh, http => Window(http, s => s.Refresh, ClientIp(http)));
             options.AddPolicy(Orders, http => Window(http, s => s.Orders, UserOrIp(http)));

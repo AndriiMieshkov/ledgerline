@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Ledgerline.Application.Abstractions;
 
 namespace Ledgerline.Api.Tests.Platform;
 
@@ -27,6 +28,28 @@ public sealed class HardeningTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.TooManyRequests, last.StatusCode);
         Assert.NotNull(last.Headers.RetryAfter);
         Assert.Equal("rate_limited", (await last.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Reads_share_one_limit_per_user_and_do_not_use_up_another_users()
+    {
+        using var limited = api.With(b =>
+        {
+            b.UseSetting("RateLimits:Default:Burst", "2");
+            b.UseSetting("RateLimits:Default:PerSecond", "1");
+        });
+        var (greedy, _) = await api.SignedInAsync(Roles.Trader, limited);
+        var (other, _) = await api.SignedInAsync(Roles.Trader, limited);
+
+        // At once: more requests than the burst and a few seconds of refill could allow.
+        string[] routes = ["/api/v1/portfolios", "/api/v1/instruments", "/api/v1/alerts"];
+        var responses = await Task.WhenAll(Enumerable.Range(0, 30).Select(i => greedy.GetAsync(routes[i % routes.Length], Ct)));
+
+        Assert.Contains(responses, r => r.IsSuccessStatusCode);
+        var rejected = responses.First(r => r.StatusCode == HttpStatusCode.TooManyRequests);
+        Assert.True(rejected.Headers.RetryAfter?.Delta >= TimeSpan.FromSeconds(1));
+        Assert.Equal("rate_limited", (await rejected.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await other.GetAsync("/api/v1/portfolios", Ct)).StatusCode);
     }
 
     [Fact]

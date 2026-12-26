@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -59,6 +60,17 @@ public sealed partial class EndpointInventoryTests(ApiFactory api)
             .ToHashSet();
 
         Assert.Equal(PublicApiRoutes.Concat(PublicPlatformRoutes).Order(), anonymous.Order());
+    }
+
+    [Fact]
+    public void Every_api_endpoint_has_a_rate_limit()
+    {
+        var unlimited = api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(e => e.RoutePattern.RawText!.StartsWith("/api/", StringComparison.Ordinal))
+            .Where(e => e.Metadata.GetMetadata<EnableRateLimitingAttribute>() is null || e.Metadata.GetMetadata<DisableRateLimitingAttribute>() is not null)
+            .Select(e => e.RoutePattern.RawText);
+
+        Assert.Empty(unlimited);
     }
 
     private IEnumerable<(string Route, bool AllowsAnonymous)> Routes()
