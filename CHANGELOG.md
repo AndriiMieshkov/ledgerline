@@ -16,6 +16,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   short tint on each move. Orders, cash and positions refresh by themselves when an order fills.
 - Price alerts in the API: `GET`, `POST` and `DELETE /api/v1/alerts`. An alert triggers once, when a
   tick reaches its target. A user can keep 20 and create 10 a minute.
+- Alerts page to create, follow and delete price alerts. A triggered alert is announced on every page.
 
 ### Fixed
 

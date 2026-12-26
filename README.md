@@ -141,7 +141,7 @@ cd web && npm ci && npm test && npm run lint
 | `tests/Domain.Tests` | Every order transition and business rule, money rounding, paper execution |
 | `tests/Infrastructure.Tests` | EF mapping, concurrency tokens and events against real SQL Server |
 | `tests/Api.Tests` | HTTP contract, idempotency, concurrency, the authorisation matrix, IDOR, token and refresh rules |
-| `web` (Vitest) | Single-flight refresh, price-stream reconnects, live P&L, guards, error mapping, positions maths, the idempotency key and the order ticket's rules |
+| `web` (Vitest) | Single-flight refresh, price-stream reconnects, live P&L, price alerts, guards, error mapping, positions maths, the idempotency key and the order ticket's rules |
 | `web/e2e` (Playwright) | A trader places an order and sees the position change; a viewer cannot trade |
 
 Persistence and API tests start SQL Server containers with Testcontainers, so Docker must be running.
