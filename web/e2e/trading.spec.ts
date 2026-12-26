@@ -27,6 +27,12 @@ test('a trader places a market order and sees the position change', async ({ pag
   await expect(page.getByText(/Buy 1 MSFT filled at/)).toBeVisible();
   await expect.poll(() => msftShares(page)).toBe(before + 1);
   await expect(page.getByLabel('Order history').locator('li').first()).toContainText('Filled');
+
+  // The new position's price then moves by itself: no reload, no request.
+  let requests = 0;
+  page.on('request', (request) => (requests += request.url().includes('/api/') ? 1 : 0));
+  await expect(page.locator('app-positions-table [data-symbol="MSFT"] [data-move]')).toBeVisible();
+  expect(requests).toBe(0);
 });
 
 test('a viewer sees the portfolio but no order ticket', async ({ page }) => {
