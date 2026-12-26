@@ -16,6 +16,7 @@ internal static class ApiServices
     {
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddScoped<IRequestCorrelation, HttpRequestCorrelation>();
         services.AddAuth();
         services.AddHubs();
         services.AddApiRateLimiting(configuration);

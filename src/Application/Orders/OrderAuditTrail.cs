@@ -10,7 +10,7 @@ namespace Ledgerline.Application.Orders;
 /// Observer: records every order state change in the audit log. Runs after the order is saved and
 /// inside the same transaction, so the order and its audit entry commit or roll back together.
 /// </summary>
-internal sealed class OrderAuditTrail(IAuditLog auditLog, ICurrentUser currentUser) :
+internal sealed class OrderAuditTrail(IAuditLog auditLog, ICurrentUser currentUser, IRequestCorrelation correlation) :
     IDomainEventHandler<OrderPlaced>,
     IDomainEventHandler<OrderAccepted>,
     IDomainEventHandler<OrderFilled>,
@@ -45,7 +45,7 @@ internal sealed class OrderAuditTrail(IAuditLog auditLog, ICurrentUser currentUs
     private Task Record(OrderId orderId, string action, DateTimeOffset occurredAt, object? details = null)
     {
         auditLog.Add(AuditEntry.Record(
-            occurredAt, currentUser.Id, action, nameof(Order), orderId.ToString(),
+            occurredAt, currentUser.Id, action, nameof(Order), orderId.ToString(), correlation.CorrelationId,
             details is null ? null : JsonSerializer.Serialize(details)));
         return Task.CompletedTask;
     }
