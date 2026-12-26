@@ -133,6 +133,11 @@ price crossed it. Each tick runs `TriggerPriceAlertsCommand` after the fills and
 are published, so a client that reloads its alerts on a tick sees the change; the hub itself still
 carries public prices only. A tick handles at most 500 alerts and leaves the rest to the next one.
 
+In the web app `AlertStore` lives as long as the session, so a triggered alert is announced on any
+page. It compares each tick with the active alerts and asks the API only when one should have
+triggered, at most once per tick, and again after a reconnect. The portfolio page uses the same
+`TickWatch` for orders that should have filled.
+
 ## Idempotency
 
 `POST /api/v1/orders` requires an `Idempotency-Key` header (letters, digits, `._:-`, up to 100).
