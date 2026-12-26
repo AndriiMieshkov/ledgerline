@@ -30,6 +30,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/trade/trade.page').then((m) => m.TradePage),
   },
   {
+    path: 'alerts',
+    canMatch: [signedInGuard],
+    title: 'Price alerts · Ledgerline',
+    loadComponent: () => import('./features/alerts/alerts.page').then((m) => m.AlertsPage),
+  },
+  {
     path: 'forbidden',
     title: 'Not available · Ledgerline',
     loadComponent: () => import('./features/errors/error-pages').then((m) => m.ForbiddenPage),

@@ -44,13 +44,13 @@ describe('App shell', () => {
   });
 
   it('shows a trader the trade link', async () => {
-    expect(links(await render(['trader']))).toEqual(['Portfolios', 'Trade']);
+    expect(links(await render(['trader']))).toEqual(['Portfolios', 'Trade', 'Alerts']);
   });
 
   it('hides the trade link from a viewer and an admin', async () => {
-    expect(links(await render(['viewer']))).toEqual(['Portfolios']);
+    expect(links(await render(['viewer']))).toEqual(['Portfolios', 'Alerts']);
     TestBed.inject(SessionStore).clear();
-    expect(links(await render(['admin']))).toEqual(['Portfolios']);
+    expect(links(await render(['admin']))).toEqual(['Portfolios', 'Alerts']);
   });
 
   it('streams prices only while signed in', async () => {
