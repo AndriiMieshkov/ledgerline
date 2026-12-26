@@ -107,6 +107,9 @@ Every endpoint needs a bearer token except sign-in and health checks. See [docs/
 | POST | `/api/v1/orders` | Trader only; requires `Idempotency-Key`; 201 with `Location`; fills at once when marketable |
 | GET | `/api/v1/orders/{id}` | Includes `version` |
 | POST | `/api/v1/orders/{id}/cancel` | Trader only; body `{ "version": "..." }`; stale version → 409 |
+| GET | `/api/v1/alerts` | The caller's own price alerts |
+| POST | `/api/v1/alerts` | Body `{ "symbol", "direction": "Above"\|"Below", "targetPrice" }`; at most 20 per user |
+| DELETE | `/api/v1/alerts/{id}` | Own alerts only |
 
 Errors are problem details with a stable `code` and a `correlationId`. See
 [docs/architecture.md](docs/architecture.md) for the handler pipeline, error mapping, idempotency

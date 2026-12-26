@@ -14,6 +14,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   connection status in the header.
 - Prices, position values, P&L and the order ticket's estimate update live, with an arrow and a
   short tint on each move. Orders, cash and positions refresh by themselves when an order fills.
+- Price alerts in the API: `GET`, `POST` and `DELETE /api/v1/alerts`. An alert triggers once, when a
+  tick reaches its target. A user can keep 20 and create 10 a minute.
 
 ### Fixed
 

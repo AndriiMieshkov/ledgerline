@@ -125,6 +125,14 @@ failure changes nothing on screen.
 With several API instances this needs a SignalR backplane, because a tick reaches only the clients
 of the instance that ran it.
 
+## Price alerts
+
+A `PriceAlert` belongs to a user, not to a portfolio, and triggers once. It cannot be created at a
+level the price has already reached, so an active alert whose target is reached always means the
+price crossed it. Each tick runs `TriggerPriceAlertsCommand` after the fills and before the prices
+are published, so a client that reloads its alerts on a tick sees the change; the hub itself still
+carries public prices only. A tick handles at most 500 alerts and leaves the rest to the next one.
+
 ## Idempotency
 
 `POST /api/v1/orders` requires an `Idempotency-Key` header (letters, digits, `._:-`, up to 100).

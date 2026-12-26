@@ -36,7 +36,8 @@ the IDOR tests, refresh reuse, lockout, and token expiry, tampering and key rota
 
 | Decision | Where |
 |---|---|
-| Rate limits: sign-in 5 per minute and refresh 30 per minute per client IP; orders 10 per minute per user. 429 with `Retry-After`. | `Api/Http/RateLimiting.cs` |
+| Rate limits: sign-in 5 per minute and refresh 30 per minute per client IP; orders and new alerts 10 per minute each per user. 429 with `Retry-After`. | `Api/Http/RateLimiting.cs` |
+| Price alerts: private to their owner, also from admins; at most 20 per user, counted under a per-user lock so parallel requests cannot exceed it. | `Application/Alerts`, `PriceAlertRepository.cs` |
 | Live prices: at most 10 open connections per user (429 beyond that); the hub accepts messages up to 1 KB and has no methods to call. | `Api/Hubs/PriceHub.cs`, `RateLimiting.cs` |
 | The client IP comes from `X-Forwarded-For` only when the request came from a configured proxy network, so the header cannot be forged to dodge limits. | `ProxySetup` |
 | CORS: only configured origins, with credentials for the refresh cookie; never a wildcard. Compose needs none, because nginx serves the app and the API on one origin. | `CorsSetup` |
@@ -105,7 +106,7 @@ Reviewed against the v0.1.0 API. ✅ covered, ◐ partly covered, ➖ not applic
 | API1 Broken object level authorisation | ✅ | Every use case scopes reads to the caller's portfolios and changes to the owner; other users' ids return 404. `IdorTests` change ids in the URL for every object route; the test was checked by removing the ownership check. | |
 | API2 Broken authentication | ✅ | Identity with lockout; one generic sign-in failure with equal timing; 10 minute JWTs with a 30 second skew, HMAC-SHA256 only; rotating refresh tokens stored as hashes with family revocation on reuse; rate-limited sign-in and refresh. | No MFA; no email verification or password reset, because there is no self-service sign-up. |
 | API3 Broken object property level authorisation | ✅ | Requests bind to explicit DTOs that reject unknown fields, so a client cannot set ids, owners, status or prices; responses are explicit DTOs without owner ids or internal fields. | |
-| API4 Unrestricted resource consumption | ◐ | 32 KB body limit; rate limits on sign-in, refresh and order placement; order history pages are capped at 100; open price streams are capped per user. | Read endpoints have no rate limit; no per-query timeout beyond the SQL client default. |
+| API4 Unrestricted resource consumption | ◐ | 32 KB body limit; rate limits on sign-in, refresh, order placement and alert creation; order history pages are capped at 100; alerts are capped at 20 per user; open price streams are capped per user. | Read endpoints have no rate limit; no per-query timeout beyond the SQL client default. |
 | API5 Broken function level authorisation | ✅ | Deny by default; endpoints name policies, not roles; `AuthorizationMatrixTests` cover every endpoint against every role, and `EndpointInventoryTests` fail when an endpoint is missing from the matrix. | |
 | API6 Unrestricted access to sensitive business flows | ◐ | Order placement is limited to 10 per minute per user, idempotent, and risk-checked (cash, holdings, position limit). | No anti-automation beyond rate limits; acceptable for paper money, not for real trading. |
 | API7 Server side request forgery | ➖ | The API makes no outbound requests, and no input is ever used as a URL. | Prices come from a built-in simulator, not a remote feed. Revisit when the week 4 message broker arrives. |
