@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Ledgerline.Domain.Alerts;
 using Ledgerline.Domain.Common;
 using Ledgerline.Domain.Orders;
 using Ledgerline.Domain.Portfolios;
@@ -90,6 +91,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimits:Refresh:WindowSeconds", "60");
         builder.UseSetting("RateLimits:Orders:PermitLimit", "10000");
         builder.UseSetting("RateLimits:Orders:WindowSeconds", "60");
+        builder.UseSetting("RateLimits:Alerts:PermitLimit", "10000");
+        builder.UseSetting("RateLimits:Alerts:WindowSeconds", "60");
     }
 
     /// <summary>HTTPS so the Secure refresh cookie is stored and sent back.</summary>
@@ -160,6 +163,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await context.SaveChangesAsync();
         var version = context.Entry(order).Property<byte[]>("RowVersion").CurrentValue!;
         return (order.Id.Value, Convert.ToBase64String(version));
+    }
+
+    /// <summary>An active MSFT alert, created through the domain.</summary>
+    public async Task<Guid> CreateAlertAsync(string ownerId)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<LedgerlineDbContext>();
+        var msft = await context.Instruments.SingleAsync(i => i.Id == Symbol.Of("MSFT"));
+        var alert = PriceAlert.Create(ownerId, msft, AlertDirection.Above, 500m, DateTimeOffset.UtcNow);
+        context.PriceAlerts.Add(alert);
+        await context.SaveChangesAsync();
+        return alert.Id.Value;
     }
 
     public async Task<T> QueryAsync<T>(Func<LedgerlineDbContext, Task<T>> query)
