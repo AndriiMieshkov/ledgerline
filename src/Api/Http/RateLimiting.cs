@@ -20,6 +20,9 @@ public sealed class RateLimitSettings
     /// <summary>Per user: the strictest, since every order reserves cash and writes to the database.</summary>
     public WindowLimit Orders { get; init; } = new() { PermitLimit = 10, WindowSeconds = 60 };
 
+    /// <summary>Per user: creating alerts, on top of the cap on how many one user may keep.</summary>
+    public WindowLimit Alerts { get; init; } = new() { PermitLimit = 10, WindowSeconds = 60 };
+
     /// <summary>Live price connections one user may hold open at once: a few tabs and devices.</summary>
     public int OpenStreams { get; init; } = 10;
 }
@@ -36,6 +39,7 @@ internal static class RateLimiting
     public const string Login = "login";
     public const string Refresh = "refresh";
     public const string Orders = "orders";
+    public const string Alerts = "alerts";
     public const string Streams = "streams";
 
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services, IConfiguration configuration)
@@ -50,6 +54,7 @@ internal static class RateLimiting
             options.AddPolicy(Login, http => Window(http, s => s.Login, ClientIp(http)));
             options.AddPolicy(Refresh, http => Window(http, s => s.Refresh, ClientIp(http)));
             options.AddPolicy(Orders, http => Window(http, s => s.Orders, UserOrIp(http)));
+            options.AddPolicy(Alerts, http => Window(http, s => s.Alerts, UserOrIp(http)));
             // A WebSocket is one request that lasts as long as the connection, so this counts open ones.
             options.AddPolicy(Streams, http => RateLimitPartition.GetConcurrencyLimiter(UserOrIp(http), _ => new ConcurrencyLimiterOptions
             {

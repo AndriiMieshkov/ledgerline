@@ -1,3 +1,4 @@
+using Ledgerline.Domain.Alerts;
 using Ledgerline.Domain.Common;
 using Ledgerline.Domain.Orders;
 using Ledgerline.Domain.Portfolios;
@@ -17,3 +18,5 @@ internal sealed class QuantityConverter() : ValueConverter<Quantity, int>(v => v
 internal sealed class OrderIdConverter() : ValueConverter<OrderId, Guid>(v => v.Value, v => new OrderId(v));
 
 internal sealed class PortfolioIdConverter() : ValueConverter<PortfolioId, Guid>(v => v.Value, v => new PortfolioId(v));
+
+internal sealed class PriceAlertIdConverter() : ValueConverter<PriceAlertId, Guid>(v => v.Value, v => new PriceAlertId(v));

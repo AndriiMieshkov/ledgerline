@@ -50,6 +50,19 @@ internal sealed class InstrumentQueries(LedgerlineDbContext context) : IInstrume
     }
 }
 
+internal sealed class PriceAlertQueries(LedgerlineDbContext context) : IPriceAlertQueries
+{
+    public async Task<IReadOnlyList<PriceAlertDto>> ListAsync(string ownerId, CancellationToken cancellationToken)
+    {
+        var alerts = await context.PriceAlerts.AsNoTracking()
+            .Where(a => a.OwnerId == ownerId)
+            .OrderByDescending(a => a.CreatedAt)
+            .ThenByDescending(a => a.Id)
+            .ToListAsync(cancellationToken);
+        return [.. alerts.Select(PriceAlertDto.From)];
+    }
+}
+
 internal sealed class OrderQueries(LedgerlineDbContext context) : IOrderQueries
 {
     public async Task<OrderDto?> GetAsync(Guid orderId, string? ownerId, CancellationToken cancellationToken)

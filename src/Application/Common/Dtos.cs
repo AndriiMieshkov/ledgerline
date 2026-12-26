@@ -1,3 +1,4 @@
+using Ledgerline.Domain.Alerts;
 using Ledgerline.Domain.Common;
 using Ledgerline.Domain.Instruments;
 using Ledgerline.Domain.Orders;
@@ -95,6 +96,30 @@ public sealed record OrderDto(
             order.CreatedAt,
             order.UpdatedAt,
             Versions.Encode(version));
+    }
+}
+
+/// <summary>A price alert. <see cref="TriggeredAt"/> and <see cref="TriggeredPrice"/> are null while it is active.</summary>
+public sealed record PriceAlertDto(
+    Guid Id,
+    string Symbol,
+    AlertDirection Direction,
+    MoneyDto TargetPrice,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? TriggeredAt,
+    MoneyDto? TriggeredPrice)
+{
+    public static PriceAlertDto From(PriceAlert alert)
+    {
+        ArgumentNullException.ThrowIfNull(alert);
+        return new PriceAlertDto(
+            alert.Id.Value,
+            alert.Symbol.Value,
+            alert.Direction,
+            MoneyDto.From(alert.TargetPrice),
+            alert.CreatedAt,
+            alert.TriggeredAt,
+            alert.TriggeredPrice is null ? null : MoneyDto.From(alert.TriggeredPrice));
     }
 }
 

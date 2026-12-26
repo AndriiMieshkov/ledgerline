@@ -1,6 +1,7 @@
 using Ledgerline.Application.Abstractions;
 using Ledgerline.Application.Abstractions.Messaging;
 using Ledgerline.Application.Abstractions.Persistence;
+using Ledgerline.Application.Alerts;
 using Ledgerline.Application.Common;
 using Ledgerline.Application.Instruments;
 using Ledgerline.Application.Orders;
@@ -12,9 +13,9 @@ using Microsoft.Extensions.Options;
 namespace Ledgerline.Infrastructure.Market;
 
 /// <summary>
-/// Moves prices on a timer, fills the resting limit orders the new prices reach, then publishes the prices. Each step
-/// runs through the normal command pipeline in its own scope and transaction, so one order that
-/// cannot fill does not hold back the prices or the other orders.
+/// Moves prices on a timer, fills the resting limit orders and triggers the alerts the new prices
+/// reach, then publishes the prices. Each step runs through the normal command pipeline in its own
+/// scope and transaction, so one that fails does not hold back the prices or the other steps.
 /// </summary>
 internal sealed partial class PriceSimulator(
     IServiceScopeFactory scopes,
@@ -55,7 +56,9 @@ internal sealed partial class PriceSimulator(
                 await FillAsync(orderId, cancellationToken);
             }
 
-            // Last, so a client that reloads its orders on a tick already sees the fills.
+            await TriggerAlertsAsync(cancellationToken);
+
+            // Last, so a client that reloads its orders or alerts on a tick already sees the changes.
             await feed.PublishAsync(
                 new PriceTick(clock.GetUtcNow(), [.. moved.Value.Select(i => new PriceDto(i.Symbol, i.ReferencePrice))]), cancellationToken);
         }
@@ -80,6 +83,19 @@ internal sealed partial class PriceSimulator(
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             LogFillFailed(logger, exception, orderId);
+        }
+    }
+
+    private async Task TriggerAlertsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SendAsync<TriggerPriceAlertsCommand, int>(new TriggerPriceAlertsCommand(), cancellationToken);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // For example an owner deleted one of them at this moment. The next tick tries the rest again.
+            LogAlertsFailed(logger, exception);
         }
     }
 
@@ -108,4 +124,7 @@ internal sealed partial class PriceSimulator(
 
     [LoggerMessage(EventId = 2003, Level = LogLevel.Error, Message = "Filling resting order {OrderId} failed")]
     private static partial void LogFillFailed(ILogger logger, Exception exception, Guid orderId);
+
+    [LoggerMessage(EventId = 2004, Level = LogLevel.Warning, Message = "Triggering price alerts failed; retrying on the next tick")]
+    private static partial void LogAlertsFailed(ILogger logger, Exception exception);
 }

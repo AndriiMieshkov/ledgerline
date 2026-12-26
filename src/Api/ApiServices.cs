@@ -62,7 +62,8 @@ internal static class ApiServices
             .MapAuth()
             .MapPortfolios()
             .MapInstruments()
-            .MapOrders();
+            .MapOrders()
+            .MapAlerts();
         return app;
     }
 }

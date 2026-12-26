@@ -8,8 +8,10 @@ export type { StrictHttpResponse } from './strict-http-response';
 export { Api } from './api';
 
 export type { AccessTokenResponse } from './models/access-token-response';
+export type { AlertDirection } from './models/alert-direction';
 export type { AuthenticatedUser } from './models/authenticated-user';
 export type { CancelOrderRequest } from './models/cancel-order-request';
+export type { CreateAlertRequest } from './models/create-alert-request';
 export type { HttpValidationProblemDetails } from './models/http-validation-problem-details';
 export type { InstrumentDto } from './models/instrument-dto';
 export type { LoginRequest } from './models/login-request';
@@ -22,6 +24,7 @@ export type { PagedListOfOrderDto } from './models/paged-list-of-order-dto';
 export type { PlaceOrderRequest } from './models/place-order-request';
 export type { PortfolioDto } from './models/portfolio-dto';
 export type { PositionDto } from './models/position-dto';
+export type { PriceAlertDto } from './models/price-alert-dto';
 export type { ProblemDetails } from './models/problem-details';
 
 export type { Login$Params as Login$Params } from './fn/auth/login';
@@ -44,3 +47,9 @@ export type { GetOrder$Params as GetOrder$Params } from './fn/orders/get-order';
 export { getOrder as getOrder } from './fn/orders/get-order';
 export type { CancelOrder$Params as CancelOrder$Params } from './fn/orders/cancel-order';
 export { cancelOrder as cancelOrder } from './fn/orders/cancel-order';
+export type { ListAlerts$Params as ListAlerts$Params } from './fn/alerts/list-alerts';
+export { listAlerts as listAlerts } from './fn/alerts/list-alerts';
+export type { CreateAlert$Params as CreateAlert$Params } from './fn/alerts/create-alert';
+export { createAlert as createAlert } from './fn/alerts/create-alert';
+export type { DeleteAlert$Params as DeleteAlert$Params } from './fn/alerts/delete-alert';
+export { deleteAlert as deleteAlert } from './fn/alerts/delete-alert';

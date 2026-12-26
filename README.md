@@ -107,6 +107,9 @@ Every endpoint needs a bearer token except sign-in and health checks. See [docs/
 | POST | `/api/v1/orders` | Trader only; requires `Idempotency-Key`; 201 with `Location`; fills at once when marketable |
 | GET | `/api/v1/orders/{id}` | Includes `version` |
 | POST | `/api/v1/orders/{id}/cancel` | Trader only; body `{ "version": "..." }`; stale version → 409 |
+| GET | `/api/v1/alerts` | The caller's own price alerts |
+| POST | `/api/v1/alerts` | Body `{ "symbol", "direction": "Above"\|"Below", "targetPrice" }`; at most 20 per user |
+| DELETE | `/api/v1/alerts/{id}` | Own alerts only |
 
 Errors are problem details with a stable `code` and a `correlationId`. See
 [docs/architecture.md](docs/architecture.md) for the handler pipeline, error mapping, idempotency
@@ -138,7 +141,7 @@ cd web && npm ci && npm test && npm run lint
 | `tests/Domain.Tests` | Every order transition and business rule, money rounding, paper execution |
 | `tests/Infrastructure.Tests` | EF mapping, concurrency tokens and events against real SQL Server |
 | `tests/Api.Tests` | HTTP contract, idempotency, concurrency, the authorisation matrix, IDOR, token and refresh rules |
-| `web` (Vitest) | Single-flight refresh, price-stream reconnects, live P&L, guards, error mapping, positions maths, the idempotency key and the order ticket's rules |
+| `web` (Vitest) | Single-flight refresh, price-stream reconnects, live P&L, price alerts, guards, error mapping, positions maths, the idempotency key and the order ticket's rules |
 | `web/e2e` (Playwright) | A trader places an order and sees the position change; a viewer cannot trade |
 
 Persistence and API tests start SQL Server containers with Testcontainers, so Docker must be running.

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AlertStore } from './core/alerts/alert.store';
 import { AuthFacade } from './core/auth/auth.facade';
 import { SessionStore } from './core/auth/session.store';
 import { PriceStore } from './core/market/price.store';
@@ -16,6 +17,7 @@ interface NavItem {
 const NAVIGATION: readonly NavItem[] = [
   { path: '/portfolios', label: 'Portfolios', roles: ['viewer', 'trader', 'admin'] },
   { path: '/trade', label: 'Trade', roles: ['trader'] },
+  { path: '/alerts', label: 'Alerts', roles: ['viewer', 'trader', 'admin'] },
 ];
 
 @Component({
@@ -35,7 +37,9 @@ export class App {
   );
 
   constructor() {
-    this.prices.follow(computed(() => this.session.user()?.id ?? null));
+    const userId = computed(() => this.session.user()?.id ?? null);
+    this.prices.follow(userId);
+    inject(AlertStore).follow(userId);
   }
 
   protected signOut(): void {

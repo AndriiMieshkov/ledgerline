@@ -1,6 +1,7 @@
 using Ledgerline.Application.Abstractions;
 using Ledgerline.Application.Abstractions.Messaging;
 using Ledgerline.Application.Orders;
+using Ledgerline.Domain.Alerts;
 using Ledgerline.Domain.Common;
 using Ledgerline.Domain.Instruments;
 using Ledgerline.Domain.Orders;
@@ -154,6 +155,54 @@ public sealed class PriceSimulatorTests(MarketDatabase market) : IClassFixture<M
     }
 
     [Fact]
+    public async Task A_tick_triggers_exactly_the_alerts_the_new_price_reaches()
+    {
+        await using var server = Server(Falls);
+        var price = (await PricesAsync(server))[Msft];
+        var reached = await AlertAsync(server, AlertDirection.Below, price.Multiply(0.95m));
+        var tooLow = await AlertAsync(server, AlertDirection.Below, price.Multiply(0.5m));
+        var otherWay = await AlertAsync(server, AlertDirection.Above, price.Multiply(1.05m));
+
+        await TickAsync(server);
+
+        var alert = await AlertAsync(server, reached);
+        Assert.Equal(price.Multiply(0.9m), alert.TriggeredPrice);
+        Assert.True((await AlertAsync(server, tooLow)).IsActive);
+        Assert.True((await AlertAsync(server, otherWay)).IsActive);
+    }
+
+    [Fact]
+    public async Task An_alert_triggers_once_even_if_the_price_keeps_going()
+    {
+        await using var server = Server(Rises);
+        var price = (await PricesAsync(server))[Msft];
+        var id = await AlertAsync(server, AlertDirection.Above, price.Multiply(1.05m));
+        await TickAsync(server);
+        var first = await AlertAsync(server, id);
+
+        await TickAsync(server);
+
+        var second = await AlertAsync(server, id);
+        Assert.NotNull(first.TriggeredAt);
+        Assert.Equal((first.TriggeredAt, first.TriggeredPrice), (second.TriggeredAt, second.TriggeredPrice));
+    }
+
+    [Fact]
+    public async Task An_alert_is_stored_as_triggered_before_the_price_is_published()
+    {
+        await using var server = Server(Falls);
+        var price = (await PricesAsync(server))[Msft];
+        var id = await AlertAsync(server, AlertDirection.Below, price.Multiply(0.95m));
+        bool? activeWhenPublished = null;
+        var feed = new CallbackFeed(async () => activeWhenPublished = (await AlertAsync(server, id)).IsActive);
+        await using var observed = server.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IPriceFeed>(feed)));
+
+        await TickAsync(observed);
+
+        Assert.False(activeWhenPublished);
+    }
+
+    [Fact]
     public async Task A_tick_streams_the_stored_prices_to_connected_clients()
     {
         await using var server = Server(Rises);
@@ -232,6 +281,19 @@ public sealed class PriceSimulatorTests(MarketDatabase market) : IClassFixture<M
             return order.Id;
         });
 
+    private static Task<PriceAlertId> AlertAsync(WebApplicationFactory<Program> server, AlertDirection direction, Money target) =>
+        QueryAsync(server, async db =>
+        {
+            var msft = await db.Instruments.SingleAsync(i => i.Id == Msft, Ct);
+            var alert = PriceAlert.Create($"market-{Guid.NewGuid():N}", msft, direction, target.Amount, DateTimeOffset.UtcNow);
+            db.PriceAlerts.Add(alert);
+            await db.SaveChangesAsync(Ct);
+            return alert.Id;
+        });
+
+    private static Task<PriceAlert> AlertAsync(WebApplicationFactory<Program> server, PriceAlertId id) =>
+        QueryAsync(server, db => db.PriceAlerts.AsNoTracking().SingleAsync(a => a.Id == id, Ct));
+
     private static Task<(Order Order, Portfolio Portfolio)> LoadAsync(WebApplicationFactory<Program> server, OrderId id) =>
         QueryAsync(server, async db =>
         {
@@ -246,6 +308,11 @@ public sealed class PriceSimulatorTests(MarketDatabase market) : IClassFixture<M
     }
 
     private static Money Usd(decimal amount) => Money.Of(amount, Currency.Usd);
+
+    private sealed class CallbackFeed(Func<Task> published) : IPriceFeed
+    {
+        public Task PublishAsync(PriceTick tick, CancellationToken cancellationToken) => published();
+    }
 
     private sealed class FixedRandom(double sample) : Random
     {

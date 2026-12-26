@@ -64,6 +64,8 @@ public static class DependencyInjection
         services.AddScoped<IPortfolioRepository, PortfolioRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IInstrumentRepository, InstrumentRepository>();
+        services.AddScoped<IPriceAlertRepository, PriceAlertRepository>();
+        services.AddScoped<IPriceAlertQueries, PriceAlertQueries>();
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IPortfolioQueries, PortfolioQueries>();
