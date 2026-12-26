@@ -30,7 +30,7 @@
     <div class="main">
       <section aria-labelledby="positions-title">
         <h2 id="positions-title">Positions</h2>
-        <app-positions-table [positions]="p.positions" [currency]="p.currency" />
+        <app-positions-table [positions]="livePositions()" [currency]="p.currency" />
       </section>
 
       <section aria-labelledby="orders-title">
@@ -58,7 +58,7 @@
         <app-order-ticket
           [portfolioId]="p.id"
           [currency]="p.currency"
-          [instruments]="instruments.value() ?? []"
+          [instruments]="liveInstruments()"
           [availableCash]="p.availableCash"
           [positions]="p.positions"
           (placed)="onPlaced()"

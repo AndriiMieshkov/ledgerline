@@ -10,10 +10,11 @@ interface PriceState {
   status: ConnectionStatus;
   /** Latest streamed price by symbol; empty until the first tick. */
   prices: Readonly<Record<string, MoneyDto>>;
-  updatedAt: string | null;
+  /** When the last tick arrived, on this device's clock. */
+  receivedAt: number | null;
 }
 
-const initial: PriceState = { status: 'idle', prices: {}, updatedAt: null };
+const initial: PriceState = { status: 'idle', prices: {}, receivedAt: null };
 
 /** Store (Flux) for live prices, fed by the one stream the whole app shares. */
 export const PriceStore = signalStore(
@@ -33,7 +34,7 @@ export const PriceStore = signalStore(
             const latest = Object.fromEntries(event.tick.prices.map(({ symbol, price }) => [symbol, price]));
             patchState(store, ({ prices }) => ({
               prices: { ...prices, ...latest },
-              updatedAt: event.tick.at,
+              receivedAt: Date.now(),
             }));
           }
         }),

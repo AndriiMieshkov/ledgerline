@@ -12,6 +12,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Live price stream: signed-in clients receive every tick over a SignalR WebSocket at `/hubs/prices`.
 - The web app follows the price stream, reconnects by itself with backoff and jitter, and shows the
   connection status in the header.
+- Prices, position values, P&L and the order ticket's estimate update live, with an arrow and a
+  short tint on each move. Orders, cash and positions refresh by themselves when an order fills.
 
 ### Fixed
 
