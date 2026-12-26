@@ -71,6 +71,23 @@ test('capture README screenshots and GIF frames', async ({ page }) => {
   await expect(page.getByText(/Buy 50 NVDA filled at/)).toBeVisible();
   await snap(page, 'order-filled');
 
+  // Alerts: one that waits and one that triggers, so the list shows both states.
+  await page.getByRole('link', { name: 'Alerts' }).click();
+  await page.getByLabel('Instrument').selectOption('NVDA');
+  const price = Number((await page.getByText(/^Now \$/).innerText()).replace(/[^0-9.]/g, ''));
+  for (const [direction, target] of [
+    ['Above', price + 10],
+    ['Above', price + 0.15],
+    ['Below', price - 0.15],
+  ] as const) {
+    await page.getByLabel('When the price is').selectOption(direction);
+    await page.getByLabel('Target price').fill(target.toFixed(2));
+    await page.getByRole('button', { name: 'Create alert' }).click();
+    await expect(page.getByLabel('Target price')).toHaveValue('');
+  }
+  await expect(page.getByText(/^NVDA reached \$/).first()).toBeVisible({ timeout: 60_000 });
+  await page.screenshot({ path: join(docs, 'alerts.png') });
+
   // A viewer reads but cannot trade.
   await signOut(page);
   await signIn(page, 'viewer');

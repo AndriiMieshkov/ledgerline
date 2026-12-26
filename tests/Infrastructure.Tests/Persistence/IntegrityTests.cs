@@ -12,7 +12,7 @@ public sealed class IntegrityTests(SqlServerFixture database)
     public async Task Audit_entries_cannot_be_deleted_through_the_context()
     {
         await using var context = database.CreateContext();
-        var entry = AuditEntry.Record(Now, "user-1", "order.placed", "Order", Guid.NewGuid().ToString());
+        var entry = AuditEntry.Record(Now, "user-1", "order.placed", "Order", Guid.NewGuid().ToString(), correlationId: null);
         context.AuditEntries.Add(entry);
         await context.SaveChangesAsync(Ct);
 

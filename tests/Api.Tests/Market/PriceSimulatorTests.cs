@@ -112,7 +112,9 @@ public sealed class PriceSimulatorTests(MarketDatabase market) : IClassFixture<M
         var entityId = order.ToString();
         var entries = await QueryAsync(server, db => db.AuditEntries.AsNoTracking()
             .Where(e => e.EntityId == entityId && e.Action == "order.filled").ToListAsync(Ct));
-        Assert.Equal(ICurrentUser.System, Assert.Single(entries).Actor);
+        var entry = Assert.Single(entries);
+        Assert.Equal(ICurrentUser.System, entry.Actor);
+        Assert.Null(entry.CorrelationId);
     }
 
     [Fact]

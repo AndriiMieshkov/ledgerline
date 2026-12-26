@@ -122,6 +122,8 @@ and concurrency rules.
 | ![Portfolio page: cash summary, positions table with P&L, order history](docs/media/portfolio.png) | ![Order ticket for a limit buy of 50 NVDA at 140](docs/media/order-ticket.png) |
 | **Order filled** | **Viewer: read-only, no ticket** |
 | ![The order history shows the filled NVDA order and a confirmation toast](docs/media/order-filled.png) | ![A viewer's portfolio page without the New order button](docs/media/viewer.png) |
+| **Price alerts, announced on every page** | |
+| ![The alerts page with one active and one triggered alert, and the toast that announced it](docs/media/alerts.png) | |
 
 Regenerate them against a fresh stack with `cd web && npm run docs:media` (needs Python with Pillow
 for the GIF).

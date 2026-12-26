@@ -79,7 +79,8 @@ public static class DependencyInjection
 
             handler = new DomainErrorDecorator<TCommand, TResponse>(handler, unitOfWork);
             handler = new AuditDecorator<TCommand, TResponse>(
-                handler, sp.GetRequiredService<IAuditLog>(), unitOfWork, currentUser, sp.GetRequiredService<TimeProvider>());
+                handler, sp.GetRequiredService<IAuditLog>(), unitOfWork, currentUser,
+                sp.GetRequiredService<IRequestCorrelation>(), sp.GetRequiredService<TimeProvider>());
             handler = new IdempotencyDecorator<TCommand, TResponse>(
                 handler, sp.GetRequiredService<IIdempotencyStore>(), currentUser, sp.GetRequiredService<IdempotencyContext>(), logger);
             handler = new TransactionDecorator<TCommand, TResponse>(handler, unitOfWork);

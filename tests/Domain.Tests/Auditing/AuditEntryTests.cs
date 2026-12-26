@@ -9,7 +9,7 @@ public sealed class AuditEntryTests
     [Fact]
     public void Record_captures_who_did_what_to_which_entity()
     {
-        var entry = AuditEntry.Record(Now, "user-1", "order.placed", "Order", "42", """{"side":"Buy"}""");
+        var entry = AuditEntry.Record(Now, "user-1", "order.placed", "Order", "42", "request-1", """{"side":"Buy"}""");
 
         Assert.NotEqual(Guid.Empty, entry.Id);
         Assert.Equal(("user-1", "order.placed", "Order", "42"), (entry.Actor, entry.Action, entry.EntityType, entry.EntityId));
@@ -21,7 +21,7 @@ public sealed class AuditEntryTests
     [InlineData("user-1", " ")]
     public void Record_requires_actor_and_action(string actor, string action)
     {
-        Assert.ThrowsAny<ArgumentException>(() => AuditEntry.Record(Now, actor, action, "Order", "42"));
+        Assert.ThrowsAny<ArgumentException>(() => AuditEntry.Record(Now, actor, action, "Order", "42", "request-1"));
     }
 
     [Fact]

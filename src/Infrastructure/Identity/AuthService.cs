@@ -1,6 +1,7 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
+using Ledgerline.Application.Abstractions;
 using Ledgerline.Application.Abstractions.Identity;
 using Ledgerline.Domain.Auditing;
 using Ledgerline.Infrastructure.Persistence;
@@ -17,6 +18,7 @@ internal sealed partial class AuthService(
     AccessTokenIssuer issuer,
     IOptions<JwtOptions> options,
     TimeProvider clock,
+    IRequestCorrelation correlation,
     ILogger<AuthService> logger) : IAuthService
 {
     private const int RefreshTokenBytes = 32;
@@ -136,7 +138,7 @@ internal sealed partial class AuthService(
 
     private async Task AuditAsync(string action, string userId, CancellationToken cancellationToken)
     {
-        db.AuditEntries.Add(AuditEntry.Record(clock.GetUtcNow(), userId, action, "User", userId));
+        db.AuditEntries.Add(AuditEntry.Record(clock.GetUtcNow(), userId, action, "User", userId, correlation.CorrelationId));
         await db.SaveChangesAsync(cancellationToken);
     }
 

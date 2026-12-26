@@ -16,6 +16,7 @@ internal static class ApiServices
     {
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddScoped<IRequestCorrelation, HttpRequestCorrelation>();
         services.AddAuth();
         services.AddHubs();
         services.AddApiRateLimiting(configuration);
@@ -59,6 +60,9 @@ internal static class ApiServices
     public static IEndpointRouteBuilder MapApiV1(this IEndpointRouteBuilder app)
     {
         app.MapGroup("/api/v1")
+            // Every endpoint is limited; one with a stricter policy of its own overrides this one.
+            .RequireRateLimiting(RateLimiting.Default)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .MapAuth()
             .MapPortfolios()
             .MapInstruments()

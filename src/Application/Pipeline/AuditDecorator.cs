@@ -16,6 +16,7 @@ internal sealed class AuditDecorator<TCommand, TResponse>(
     IAuditLog auditLog,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
+    IRequestCorrelation correlation,
     TimeProvider clock) : ICommandHandler<TCommand, TResponse>
     where TCommand : ICommand<TResponse>
 {
@@ -29,7 +30,8 @@ internal sealed class AuditDecorator<TCommand, TResponse>(
 
         var details = JsonSerializer.Serialize(new { command = typeof(TCommand).Name, code = result.Error!.Code });
         auditLog.Add(AuditEntry.Record(
-            clock.GetUtcNow(), currentUser.Id, "command.failed", audited.AuditEntityType, audited.AuditEntityId, details));
+            clock.GetUtcNow(), currentUser.Id, "command.failed", audited.AuditEntityType, audited.AuditEntityId,
+            correlation.CorrelationId, details));
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return result;
