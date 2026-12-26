@@ -1,3 +1,4 @@
+using Ledgerline.Domain.Alerts;
 using Ledgerline.Domain.Auditing;
 using Ledgerline.Domain.Common;
 using Ledgerline.Domain.Instruments;
@@ -33,6 +34,24 @@ public interface IInstrumentRepository
 
     /// <summary>Every instrument, ordered by symbol so a seeded price walk is repeatable.</summary>
     Task<IReadOnlyList<Instrument>> ListAsync(CancellationToken cancellationToken);
+}
+
+public interface IPriceAlertRepository
+{
+    Task<PriceAlert?> GetAsync(PriceAlertId id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Counts an owner's alerts and holds a lock for that owner until the transaction ends, so
+    /// parallel requests cannot all pass the limit check.
+    /// </summary>
+    Task<int> CountForUpdateAsync(string ownerId, CancellationToken cancellationToken);
+
+    /// <summary>Active alerts, of every owner, that the current reference prices reach; oldest first. System use only.</summary>
+    Task<IReadOnlyList<PriceAlert>> ListReachedAsync(int limit, CancellationToken cancellationToken);
+
+    void Add(PriceAlert alert);
+
+    void Remove(PriceAlert alert);
 }
 
 public interface IAuditLog

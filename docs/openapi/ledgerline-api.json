@@ -638,6 +638,183 @@
           }
         }
       }
+    },
+    "/api/v1/alerts": {
+      "get": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "The caller's price alerts, newest first.",
+        "operationId": "ListAlerts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PriceAlertDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Alerts"
+        ],
+        "summary": "Create an alert that triggers once, when the price reaches the target.",
+        "operationId": "CreateAlert",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAlertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceAlertDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alerts/{alertId}": {
+      "delete": {
+        "tags": [
+          "Alerts"
+        ],
+        "operationId": "DeleteAlert",
+        "parameters": [
+          {
+            "name": "alertId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -672,6 +849,13 @@
         },
         "additionalProperties": false
       },
+      "AlertDirection": {
+        "enum": [
+          "Above",
+          "Below"
+        ],
+        "description": "Which way the price must move to reach the target. Both include the target itself."
+      },
       "AuthenticatedUser": {
         "required": [
           "id",
@@ -704,6 +888,28 @@
           "version": {
             "type": "string",
             "description": "The order version from the last read; a stale version returns 409."
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateAlertRequest": {
+        "required": [
+          "symbol",
+          "direction",
+          "targetPrice"
+        ],
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/AlertDirection"
+          },
+          "targetPrice": {
+            "type": "number",
+            "description": "In the instrument's currency.",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -1059,6 +1265,56 @@
         "additionalProperties": false,
         "description": "A holding. MoneyDto PositionDto.MarketPrice is the instrument's current reference price, so clients can value it."
       },
+      "PriceAlertDto": {
+        "required": [
+          "id",
+          "symbol",
+          "direction",
+          "targetPrice",
+          "createdAt",
+          "triggeredAt",
+          "triggeredPrice"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/AlertDirection"
+          },
+          "targetPrice": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "triggeredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "triggeredPrice": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "A price alert. DateTimeOffset? PriceAlertDto.TriggeredAt and MoneyDto? PriceAlertDto.TriggeredPrice are null while it is active."
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -1110,6 +1366,9 @@
     },
     {
       "name": "Orders"
+    },
+    {
+      "name": "Alerts"
     }
   ]
 }

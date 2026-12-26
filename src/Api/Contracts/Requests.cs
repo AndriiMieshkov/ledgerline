@@ -1,3 +1,4 @@
+using Ledgerline.Domain.Alerts;
 using Ledgerline.Domain.Orders;
 
 namespace Ledgerline.Api.Contracts;
@@ -19,6 +20,16 @@ public sealed record PlaceOrderRequest
 
     /// <summary>Required for limit orders, absent for market orders.</summary>
     public decimal? LimitPrice { get; init; }
+}
+
+public sealed record CreateAlertRequest
+{
+    public required string Symbol { get; init; }
+
+    public required AlertDirection Direction { get; init; }
+
+    /// <summary>In the instrument's currency.</summary>
+    public required decimal TargetPrice { get; init; }
 }
 
 public sealed record CancelOrderRequest

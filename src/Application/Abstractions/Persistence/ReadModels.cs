@@ -26,6 +26,12 @@ public interface IOrderQueries
     Task<IReadOnlyList<Guid>> ListMarketableAsync(CancellationToken cancellationToken);
 }
 
+public interface IPriceAlertQueries
+{
+    /// <summary>One owner's alerts, newest first. There is no unrestricted form: alerts are private, also from admins.</summary>
+    Task<IReadOnlyList<PriceAlertDto>> ListAsync(string ownerId, CancellationToken cancellationToken);
+}
+
 public interface IInstrumentQueries
 {
     /// <summary>Every tradable instrument, ordered by symbol.</summary>

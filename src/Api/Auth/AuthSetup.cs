@@ -16,6 +16,9 @@ internal static class Policies
 
     /// <summary>Place and cancel orders.</summary>
     public const string Trade = "orders:trade";
+
+    /// <summary>Manage one's own price alerts. Every role may: alerts are personal and change nothing else.</summary>
+    public const string ManageAlerts = "alerts:manage";
 }
 
 internal static class AuthSetup
@@ -63,7 +66,8 @@ internal static class AuthSetup
             // Deny by default: an endpoint without its own policy still needs a signed-in user.
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(Policies.ReadPortfolios, policy => policy.RequireRole(Roles.Viewer, Roles.Trader, Roles.Admin))
-            .AddPolicy(Policies.Trade, policy => policy.RequireRole(Roles.Trader));
+            .AddPolicy(Policies.Trade, policy => policy.RequireRole(Roles.Trader))
+            .AddPolicy(Policies.ManageAlerts, policy => policy.RequireRole(Roles.Viewer, Roles.Trader, Roles.Admin));
 
         return services;
     }

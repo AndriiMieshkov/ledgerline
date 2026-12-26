@@ -1,3 +1,4 @@
+using Ledgerline.Domain.Alerts;
 using Ledgerline.Domain.Auditing;
 using Ledgerline.Domain.Common;
 using Ledgerline.Domain.Instruments;
@@ -20,6 +21,8 @@ public sealed class LedgerlineDbContext(DbContextOptions<LedgerlineDbContext> op
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<Instrument> Instruments => Set<Instrument>();
+
+    public DbSet<PriceAlert> PriceAlerts => Set<PriceAlert>();
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
@@ -99,6 +102,7 @@ public sealed class LedgerlineDbContext(DbContextOptions<LedgerlineDbContext> op
         configurationBuilder.Properties<Quantity>().HaveConversion<QuantityConverter>();
         configurationBuilder.Properties<OrderId>().HaveConversion<OrderIdConverter>();
         configurationBuilder.Properties<PortfolioId>().HaveConversion<PortfolioIdConverter>();
+        configurationBuilder.Properties<PriceAlertId>().HaveConversion<PriceAlertIdConverter>();
     }
 
     private void EnsureAuditEntriesAreAppendOnly()

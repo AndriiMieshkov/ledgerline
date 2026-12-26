@@ -2,6 +2,7 @@ using FluentValidation;
 using Ledgerline.Application.Abstractions;
 using Ledgerline.Application.Abstractions.Messaging;
 using Ledgerline.Application.Abstractions.Persistence;
+using Ledgerline.Application.Alerts;
 using Ledgerline.Application.Common;
 using Ledgerline.Application.Instruments;
 using Ledgerline.Application.Orders;
@@ -27,16 +28,20 @@ public static class DependencyInjection
 
         services.AddCommand<PlaceOrderCommand, OrderDto, PlaceOrderHandler>();
         services.AddCommand<CancelOrderCommand, OrderDto, CancelOrderHandler>();
+        services.AddCommand<CreatePriceAlertCommand, PriceAlertDto, CreatePriceAlertHandler>();
+        services.AddCommand<DeletePriceAlertCommand, bool, DeletePriceAlertHandler>();
 
         // System commands, sent by the price simulator; no endpoint exposes them.
         services.AddCommand<AdvancePricesCommand, IReadOnlyList<InstrumentDto>, AdvancePricesHandler>();
         services.AddCommand<FillRestingOrderCommand, bool, FillRestingOrderHandler>();
+        services.AddCommand<TriggerPriceAlertsCommand, int, TriggerPriceAlertsHandler>();
 
         services.AddQuery<ListPortfoliosQuery, IReadOnlyList<PortfolioDto>, ListPortfoliosHandler>();
         services.AddQuery<GetPortfolioQuery, PortfolioDto, GetPortfolioHandler>();
         services.AddQuery<GetOrderQuery, OrderDto, GetOrderHandler>();
         services.AddQuery<ListOrdersQuery, PagedList<OrderDto>, ListOrdersHandler>();
         services.AddQuery<ListInstrumentsQuery, IReadOnlyList<InstrumentDto>, ListInstrumentsHandler>();
+        services.AddQuery<ListPriceAlertsQuery, IReadOnlyList<PriceAlertDto>, ListPriceAlertsHandler>();
 
         services.AddScoped<OrderAuditTrail>();
         services.AddScoped<IDomainEventHandler<OrderPlaced>>(sp => sp.GetRequiredService<OrderAuditTrail>());
