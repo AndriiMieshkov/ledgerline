@@ -5,6 +5,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+Live prices: the market moves by itself, the portfolio follows it without a reload, and alerts tell
+the user when a price reaches a level.
+
 ### Added
 
 - Price simulator: reference prices take a small random step every two seconds, and resting limit
@@ -17,6 +22,15 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Price alerts in the API: `GET`, `POST` and `DELETE /api/v1/alerts`. An alert triggers once, when a
   tick reaches its target. A user can keep 20 and create 10 a minute.
 - Alerts page to create, follow and delete price alerts. A triggered alert is announced on every page.
+- Audit entries carry the correlation id of the request that caused them.
+
+### Security
+
+- Every API endpoint has a rate limit: 100 requests in a burst and 5 a second per user, unless the
+  endpoint has a stricter one.
+- The price hub needs the same access token as the API, closes when it expires, and allows 10 open
+  connections per user. The token in its URL is kept out of the logs.
+- Alerts are private to their owner, also from admins.
 
 ### Fixed
 
@@ -84,4 +98,5 @@ the portfolio change; a viewer can read but not trade.
 - No MFA, self-service sign-up or password reset.
 - Read endpoints are not rate limited; the SPA CSP still allows inline styles.
 
+[0.2.0]: https://github.com/AndriiMieshkov/ledgerline/releases/tag/v0.2.0
 [0.1.0]: https://github.com/AndriiMieshkov/ledgerline/releases/tag/v0.1.0

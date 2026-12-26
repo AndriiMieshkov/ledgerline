@@ -36,7 +36,7 @@ the IDOR tests, refresh reuse, lockout, and token expiry, tampering and key rota
 
 | Decision | Where |
 |---|---|
-| Rate limits: sign-in 5 per minute and refresh 30 per minute per client IP; orders and new alerts 10 per minute each per user. 429 with `Retry-After`. | `Api/Http/RateLimiting.cs` |
+| Rate limits: every API endpoint has one, and a test fails if a new endpoint does not. By default a user may burst 100 requests and sustain 5 a second. Stricter: sign-in 5 per minute and refresh 30 per minute per client IP; orders and new alerts 10 per minute each per user. 429 with `Retry-After`. | `Api/Http/RateLimiting.cs` |
 | Price alerts: private to their owner, also from admins; at most 20 per user, counted under a per-user lock so parallel requests cannot exceed it. | `Application/Alerts`, `PriceAlertRepository.cs` |
 | Live prices: at most 10 open connections per user (429 beyond that); the hub accepts messages up to 1 KB and has no methods to call. | `Api/Hubs/PriceHub.cs`, `RateLimiting.cs` |
 | The client IP comes from `X-Forwarded-For` only when the request came from a configured proxy network, so the header cannot be forged to dodge limits. | `ProxySetup` |
@@ -66,6 +66,7 @@ the IDOR tests, refresh reuse, lockout, and token expiry, tampering and key rota
 | Problem details with a stable code for every error; a 500 says only "unexpected error" and the correlation id. | `ProblemMapping`, `GlobalExceptionHandler` |
 | Logs mask any property named like a password, token, secret, cookie, authorisation header, key or connection string, at any depth; request bodies are never logged. | `SensitiveDataMasking` |
 | Caller-supplied correlation ids are accepted only if short and made of safe characters. | `CorrelationIdMiddleware` |
+| Audit entries store the correlation id of their request, so an entry leads to its log lines and to the id a user reports. A caller can choose the id, so it is a lead, not proof; the actor comes from the validated token. | `IRequestCorrelation` |
 
 ## Data
 
@@ -99,19 +100,19 @@ the IDOR tests, refresh reuse, lockout, and token expiry, tampering and key rota
 
 ## OWASP API Security Top 10 (2023)
 
-Reviewed against the v0.1.0 API. ✅ covered, ◐ partly covered, ➖ not applicable today.
+Reviewed against the v0.2.0 API. ✅ covered, ◐ partly covered, ➖ not applicable today.
 
 | Risk | Status | How Ledgerline handles it | Not covered yet |
 |---|---|---|---|
-| API1 Broken object level authorisation | ✅ | Every use case scopes reads to the caller's portfolios and changes to the owner; other users' ids return 404. `IdorTests` change ids in the URL for every object route; the test was checked by removing the ownership check. | |
+| API1 Broken object level authorisation | ✅ | Every use case scopes reads to the caller's portfolios and changes to the owner; other users' ids return 404. `IdorTests` change ids in the URL for every object route, alerts included; the test was checked by removing the ownership check. | |
 | API2 Broken authentication | ✅ | Identity with lockout; one generic sign-in failure with equal timing; 10 minute JWTs with a 30 second skew, HMAC-SHA256 only; rotating refresh tokens stored as hashes with family revocation on reuse; rate-limited sign-in and refresh. | No MFA; no email verification or password reset, because there is no self-service sign-up. |
 | API3 Broken object property level authorisation | ✅ | Requests bind to explicit DTOs that reject unknown fields, so a client cannot set ids, owners, status or prices; responses are explicit DTOs without owner ids or internal fields. | |
-| API4 Unrestricted resource consumption | ◐ | 32 KB body limit; rate limits on sign-in, refresh, order placement and alert creation; order history pages are capped at 100; alerts are capped at 20 per user; open price streams are capped per user. | Read endpoints have no rate limit; no per-query timeout beyond the SQL client default. |
+| API4 Unrestricted resource consumption | ◐ | 32 KB body limit; a rate limit on every API endpoint, stricter on sign-in, refresh, order placement and alert creation; order history pages are capped at 100; alerts are capped at 20 per user; open price streams are capped per user. | Limits are counted in memory, so they apply per API instance; no per-query timeout beyond the SQL client default. |
 | API5 Broken function level authorisation | ✅ | Deny by default; endpoints name policies, not roles; `AuthorizationMatrixTests` cover every endpoint against every role, and `EndpointInventoryTests` fail when an endpoint is missing from the matrix. | |
 | API6 Unrestricted access to sensitive business flows | ◐ | Order placement is limited to 10 per minute per user, idempotent, and risk-checked (cash, holdings, position limit). | No anti-automation beyond rate limits; acceptable for paper money, not for real trading. |
 | API7 Server side request forgery | ➖ | The API makes no outbound requests, and no input is ever used as a URL. | Prices come from a built-in simulator, not a remote feed. Revisit when the week 4 message broker arrives. |
 | API8 Security misconfiguration | ◐ | Security headers and CSP on the API and SPA; CORS allowlist; HSTS outside development; generic 500s; OpenAPI document only in Development; least-privilege database login and containers; images and code scanned in CI. | TLS is not terminated inside Compose (local HTTP only); the SPA CSP still allows inline styles. |
-| API9 Improper inventory management | ✅ | One versioned surface, `/api/v1`, described by a committed OpenAPI document that CI regenerates and diffs; `EndpointInventoryTests` keep the endpoint list, the matrix, the anonymous allowlist and the routes outside `/api` in step. | No deprecation policy yet; there is only one version. |
+| API9 Improper inventory management | ✅ | One versioned surface, `/api/v1`, plus one WebSocket hub, `/hubs/prices`. The API is described by a committed OpenAPI document that CI regenerates and diffs; `EndpointInventoryTests` keep the endpoint list, the matrix, the anonymous allowlist and the routes outside `/api` in step. | No deprecation policy yet; there is only one version. |
 | API10 Unsafe consumption of APIs | ➖ | Ledgerline consumes no third-party APIs. The web app consumes its own API through a generated, typed client and maps errors through one interceptor. | Applies once external price data is consumed. |
 
 ## Threat model (STRIDE)
@@ -138,9 +139,9 @@ flowchart LR
 
 | Threat | Example against Ledgerline | Mitigation | Residual risk |
 |---|---|---|---|
-| **S**poofing | Guessing a password; replaying a stolen refresh token; forging a JWT. | Lockout and rate limits; refresh rotation with reuse detection revokes the family; signature, issuer, audience and algorithm checks with configured keys. | A stolen access token works for up to 10 minutes. No MFA. |
+| **S**poofing | Guessing a password; replaying a stolen refresh token; forging a JWT. | The price hub checks the same token and closes when it expires. Lockout and rate limits; refresh rotation with reuse detection revokes the family; signature, issuer, audience and algorithm checks with configured keys. | A stolen access token works for up to 10 minutes. No MFA. |
 | **T**ampering | Changing another user's order id in a URL; posting extra fields such as a price for a market order; editing audit rows. | Ownership checks (404); explicit DTOs that reject unknown fields; server-side price; `rowversion` on aggregates; the database denies UPDATE and DELETE on audit rows to the app login. | A database administrator can still change data. |
-| **R**epudiation | "I never placed that order." | Every order event, sign-in, failure, lockout and reuse detection is audited with the actor, time, action and entity, in the same transaction as the change. | The audit log is in the same database, with no external write-once copy; audit rows do not yet carry the correlation id that links them to logs. |
-| **I**nformation disclosure | Enumerating emails at sign-in; reading another portfolio; secrets in logs or git; stack traces in errors. | One generic sign-in failure with equal timing; 404 for foreign objects; Serilog masking; gitleaks (hook, CI, full history); problem details without internals. | Development logs are verbose by design. |
-| **D**enial of service | Flooding sign-in or order placement; oversized bodies; huge page sizes. | Rate limits with `Retry-After`; 32 KB body cap; page size capped at 100; health checks for orchestration. | Read endpoints are not rate limited; no protection against network-level floods (left to the hosting platform). |
+| **R**epudiation | "I never placed that order." | Every order event, sign-in, failure, lockout and reuse detection is audited with the actor, time, action, entity and correlation id, in the same transaction as the change. | The audit log is in the same database, with no external write-once copy. |
+| **I**nformation disclosure | Enumerating emails at sign-in; reading another portfolio; secrets in logs or git; stack traces in errors. | One generic sign-in failure with equal timing; 404 for foreign objects; the price stream carries public prices only, never a user's data; Serilog masking; gitleaks (hook, CI, full history); problem details without internals. | Development logs are verbose by design. |
+| **D**enial of service | Flooding any endpoint; oversized bodies; huge page sizes; opening many price streams. | Rate limits with `Retry-After` on every endpoint; 10 open streams per user; 32 KB body cap; page size capped at 100; health checks for orchestration. | Limits are per API instance; no protection against network-level floods (left to the hosting platform). |
 | **E**levation of privilege | A viewer placing orders; a client claiming the admin role; container escape. | Policies checked on the server for every endpoint, covered by the matrix and inventory tests; roles come only from the signed token; non-root, read-only containers without capabilities. | Roles are assigned in the database; there is no admin UI or approval flow yet. |
