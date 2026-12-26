@@ -115,6 +115,13 @@ the connection status shown in the header.
   Only a rejected refresh ends the session; an unreachable server does not sign anyone out.
 - Signing out closes the connection, cancels a waiting retry and clears the prices.
 
+The portfolio page overlays streamed prices on the loaded positions as computed signals, so a tick
+updates prices, values, P&L and the ticket's estimate without a request. A streamed price counts
+only if it arrived after the data was requested, because a reload can be newer while the stream is
+down. The page fetches the portfolio and orders again in two cases: when a tick reaches the limit of
+an order still shown as open, and after a reconnect. That fetch runs in the background, and a
+failure changes nothing on screen.
+
 With several API instances this needs a SignalR backplane, because a tick reaches only the clients
 of the instance that ran it.
 
