@@ -17,6 +17,7 @@ import { SessionStore } from '../../core/auth/session.store';
 import { describe } from '../../core/errors/global-error-handler';
 import { ApiError } from '../../core/http/api-error';
 import { PriceStore } from '../../core/market/price.store';
+import { onReconnect, TickWatch } from '../../core/market/tick-watch';
 import { ToastService } from '../../core/ui/toast.service';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { LoadingState } from '../../shared/ui/loading-state';
@@ -24,7 +25,7 @@ import { withLivePrices } from '../portfolios/live-prices';
 import { OrderView } from '../portfolios/portfolio.adapter';
 import { PortfolioApi } from '../portfolios/portfolio.api';
 import { PositionsTable } from '../portfolios/positions-table';
-import { FillWatch } from './fill-watch';
+import { dueOrders } from './marketable';
 import { OrderHistory } from './order-history';
 import { OrderTicket } from './order-ticket';
 
@@ -87,7 +88,7 @@ export class PortfolioDetailPage {
     (instrument, referencePrice) => ({ ...instrument, referencePrice }),
   );
 
-  private readonly fills = new FillWatch();
+  private readonly fills = new TickWatch();
   private readonly refreshes = new Subject<void>();
   /** Counts reloads the user caused; a background refresh that started before one is outdated. */
   private reloads = 0;
@@ -102,21 +103,13 @@ export class PortfolioDetailPage {
 
     effect(() => {
       const orders = this.orders.hasValue() ? this.orders.value() : [];
-      if (this.fills.shouldRefresh(orders, this.live.prices(), this.live.receivedAt())) {
+      if (this.fills.shouldAsk(dueOrders(orders, this.live.prices()), this.live.receivedAt())) {
         untracked(() => this.refreshes.next());
       }
     });
 
     // Orders may have filled while the stream was down, at a price this page never saw.
-    let interrupted = false;
-    effect(() => {
-      const status = this.live.status();
-      if (status === 'live' && interrupted) {
-        untracked(() => this.refreshes.next());
-      }
-
-      interrupted = status === 'reconnecting' || status === 'offline';
-    });
+    onReconnect(this.live.status, () => this.refreshes.next());
   }
 
   protected reload(): void {
