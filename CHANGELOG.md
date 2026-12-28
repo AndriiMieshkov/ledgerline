@@ -5,6 +5,19 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Light and dark themes. The app follows the system theme until the user switches it in the header.
+
+### Changed
+
+- A new visual design built on shared design tokens, with layouts that fit narrow screens.
+
+### Fixed
+
+- Primary buttons in the dark theme had too little contrast. Playwright now checks the text and
+  outline colours of both themes against WCAG AA.
+
 ## [0.2.0] - 2026-12-26
 
 Live prices: the market moves by itself, the portfolio follows it without a reload, and alerts tell

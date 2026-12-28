@@ -158,3 +158,12 @@ answer for the old key.
 Orders carry a `version` (the SQL Server `rowversion`, base64). Cancelling requires the version the
 client last read; a different stored version returns 409. Portfolios and positions have their own
 row versions, so two requests that change the same cash or shares cannot both win.
+
+## Web styling
+
+Design tokens (colour, spacing, type and radius) are CSS custom properties in `web/src/styles.scss`,
+next to the few styles that several components share: panels, ledger entries, state chips and form
+fields. Components use tokens, never raw colours. Each colour token holds its light and dark value in
+`light-dark()`, so the theme is one property, `color-scheme`. `ThemeStore` leaves it to the system
+until the user picks a theme, and keeps that choice in memory only. `web/e2e/theme.spec.ts` checks
+the contrast of the token pairs in both themes.
