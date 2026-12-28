@@ -121,7 +121,7 @@ describe('AlertsPage', () => {
   it('says in words which alerts are active and which triggered, and at what price', async () => {
     await show(alert, { ...alert, id: 'a-2', triggeredAt: '2026-12-26T10:05:00Z', triggeredPrice: 430.12 });
 
-    const [first, second] = [...root().querySelectorAll('.alerts li')].map((li) => li.textContent);
+    const [first, second] = [...root().querySelectorAll('.entries li')].map((li) => li.textContent);
     expect(first).toContain('Active');
     expect(first).toContain('MSFT above $430.00');
     expect(second).toContain('Triggered');
@@ -131,7 +131,7 @@ describe('AlertsPage', () => {
   it('treats deleting an alert that is already gone as done', async () => {
     await show(alert);
     store.remove.mockReturnValue(throwError(() => new ApiError(404, 'alert.not_found', 'Not found.')));
-    root().querySelector<HTMLButtonElement>('.alerts button')!.click();
+    root().querySelector<HTMLButtonElement>('.entries button')!.click();
     await fixture.whenStable();
 
     expect(store.remove).toHaveBeenCalledWith('a-1');

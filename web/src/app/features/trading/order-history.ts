@@ -10,6 +10,15 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
   Rejected: 'Rejected',
 };
 
+/** Chip tint per status; the label carries the meaning. */
+const STATUS_TONES: Record<OrderStatus, string> = {
+  New: 'active',
+  Accepted: 'active',
+  Filled: 'good',
+  Cancelled: '',
+  Rejected: 'bad',
+};
+
 /** Presentational: newest orders first, with a cancel action on open orders when allowed. */
 @Component({
   selector: 'app-order-history',
@@ -17,10 +26,10 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (orders().length) {
-      <ol class="orders" aria-label="Order history">
+      <ol class="panel entries" aria-label="Order history">
         @for (order of orders(); track order.id) {
           <li [attr.data-order-id]="order.id">
-            <span class="chip" [attr.data-status]="order.status">{{ label(order.status) }}</span>
+            <span class="chip" [class]="tone(order.status)">{{ label(order.status) }}</span>
             <span class="what">
               <strong>{{ order.side }} {{ order.quantity }} {{ order.symbol }}</strong>
               <small>
@@ -48,21 +57,8 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
         }
       </ol>
     } @else {
-      <p class="none">No orders yet.</p>
+      <p class="hint">No orders yet.</p>
     }
-  `,
-  styles: `
-    .orders { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); }
-    li { display: grid; grid-template-columns: 6rem 1fr auto auto; gap: 0.75rem; align-items: center; padding: 0.6rem 1rem; border-bottom: 1px solid var(--border); }
-    li:last-child { border-bottom: 0; }
-    .what { display: grid; }
-    small, time { color: var(--muted); font-size: 0.85rem; }
-    .chip { justify-self: start; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; border: 1px solid currentColor; }
-    .chip[data-status='Filled'] { color: var(--success); }
-    .chip[data-status='Accepted'], .chip[data-status='New'] { color: var(--accent); }
-    .chip[data-status='Cancelled'] { color: var(--muted); }
-    .chip[data-status='Rejected'] { color: var(--danger); }
-    .none { color: var(--muted); }
   `,
 })
 export class OrderHistory {
@@ -76,5 +72,9 @@ export class OrderHistory {
 
   protected label(status: OrderStatus): string {
     return STATUS_LABELS[status];
+  }
+
+  protected tone(status: OrderStatus): string {
+    return STATUS_TONES[status];
   }
 }

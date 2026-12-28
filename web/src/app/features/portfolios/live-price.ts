@@ -31,7 +31,7 @@ interface Move {
       display: inline-block;
       padding: 0.1rem 0.3rem;
       margin-right: -0.3rem;
-      border-radius: 0.3rem;
+      border-radius: var(--radius-sm);
     }
     .arrow {
       font-size: 0.65rem;

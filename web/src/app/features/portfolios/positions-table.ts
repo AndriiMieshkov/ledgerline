@@ -52,77 +52,157 @@ const COLUMNS: readonly Column[] = [
       <span class="count">{{ rows().length }} of {{ valued().length }}</span>
     </div>
 
-    <div class="table" role="table" aria-label="Positions" [attr.aria-rowcount]="rows().length + 1">
-      <div class="row head" role="row">
-        @for (column of columns; track column.label) {
-          <span role="columnheader" [attr.aria-sort]="ariaSort(column.key)">
-            @if (column.key; as key) {
-              <button type="button" class="sort" (click)="sortBy(key)">
-                {{ column.label }}<span aria-hidden="true">{{ arrow(key) }}</span>
-              </button>
-            } @else {
-              {{ column.label }}
-            }
-          </span>
-        }
-      </div>
-
-      @if (rows().length) {
-        <cdk-virtual-scroll-viewport [itemSize]="rowHeight" class="body" [style.height.px]="viewportHeight()">
-          <div class="row" role="row" *cdkVirtualFor="let row of rows(); trackBy: bySymbol" [attr.data-symbol]="row.symbol">
-            <span role="cell" class="symbol">{{ row.symbol }}</span>
-            <span role="cell">
-              {{ row.quantity | number }}
-              @if (row.reservedQuantity) {
-                <small class="muted">({{ row.reservedQuantity | number }} reserved)</small>
+    <div class="scroller panel">
+      <div class="table" role="table" aria-label="Positions" [attr.aria-rowcount]="rows().length + 1">
+        <div class="row head" role="row">
+          @for (column of columns; track column.label) {
+            <span role="columnheader" [attr.aria-sort]="ariaSort(column.key)">
+              @if (column.key; as key) {
+                <button type="button" class="sort" (click)="sortBy(key)">
+                  {{ column.label }}<span aria-hidden="true">{{ arrow(key) }}</span>
+                </button>
+              } @else {
+                {{ column.label }}
               }
             </span>
-            <span role="cell">{{ row.averageCost | currency: currency() }}</span>
-            <span role="cell">
-              <app-live-price [symbol]="row.symbol" [price]="row.marketPrice" [currency]="currency()" />
-            </span>
-            <span role="cell">{{ row.marketValue | currency: currency() }}</span>
-            <span role="cell" class="pnl" [class.gain]="row.unrealisedPnl > 0" [class.loss]="row.unrealisedPnl < 0">
-              {{ row.unrealisedPnl | currency: currency() }}
-              <small>{{ row.unrealisedPnlRatio | percent: '1.1-1' }}</small>
-            </span>
-          </div>
-        </cdk-virtual-scroll-viewport>
-      } @else {
-        <p class="none">{{ valued().length ? 'No positions match the filter.' : 'No positions yet.' }}</p>
-      }
+          }
+        </div>
 
-      <div class="row foot" role="row">
-        <span role="cell">Total</span>
-        <span role="cell"></span>
-        <span role="cell"></span>
-        <span role="cell"></span>
-        <span role="cell">{{ totals().marketValue | currency: currency() }}</span>
-        <span role="cell" class="pnl" [class.gain]="totals().unrealisedPnl > 0" [class.loss]="totals().unrealisedPnl < 0">
-          {{ totals().unrealisedPnl | currency: currency() }}
-        </span>
+        @if (rows().length) {
+          <cdk-virtual-scroll-viewport [itemSize]="rowHeight" class="body" [style.height.px]="viewportHeight()">
+            <div
+              class="row"
+              role="row"
+              *cdkVirtualFor="let row of rows(); trackBy: bySymbol"
+              [attr.data-symbol]="row.symbol"
+            >
+              <span role="cell" class="symbol">{{ row.symbol }}</span>
+              <span role="cell">
+                {{ row.quantity | number }}
+                @if (row.reservedQuantity) {
+                  <small class="muted">({{ row.reservedQuantity | number }} reserved)</small>
+                }
+              </span>
+              <span role="cell">{{ row.averageCost | currency: currency() }}</span>
+              <span role="cell">
+                <app-live-price [symbol]="row.symbol" [price]="row.marketPrice" [currency]="currency()" />
+              </span>
+              <span role="cell">{{ row.marketValue | currency: currency() }}</span>
+              <span role="cell" class="pnl" [class.gain]="row.unrealisedPnl > 0" [class.loss]="row.unrealisedPnl < 0">
+                {{ row.unrealisedPnl | currency: currency() }}
+                <small>{{ row.unrealisedPnlRatio | percent: '1.1-1' }}</small>
+              </span>
+            </div>
+          </cdk-virtual-scroll-viewport>
+        } @else {
+          <p class="none">{{ valued().length ? 'No positions match the filter.' : 'No positions yet.' }}</p>
+        }
+
+        <div class="row foot" role="row">
+          <span role="cell">Total</span>
+          <span role="cell"></span>
+          <span role="cell"></span>
+          <span role="cell"></span>
+          <span role="cell" class="total">{{ totals().marketValue | currency: currency() }}</span>
+          <span
+            role="cell"
+            class="pnl total"
+            [class.gain]="totals().unrealisedPnl > 0"
+            [class.loss]="totals().unrealisedPnl < 0"
+          >
+            {{ totals().unrealisedPnl | currency: currency() }}
+          </span>
+        </div>
       </div>
     </div>
   `,
   styles: `
-    .toolbar { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; }
-    .toolbar input { max-width: 12rem; }
-    .count { margin-left: auto; color: var(--muted); font-size: 0.85rem; }
-    .table { border: 1px solid var(--border); border-radius: 0.75rem; overflow: hidden; background: var(--surface); }
-    .row {
-      display: grid; grid-template-columns: 1fr 1.2fr 1fr 1fr 1.1fr 1.2fr; gap: 0.5rem; align-items: center;
-      height: 44px; padding: 0 1rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums;
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      margin-bottom: var(--space-3);
     }
-    .row span:not(:first-child) { text-align: right; }
-    .head { color: var(--muted); font-size: 0.85rem; }
-    .foot { border-bottom: 0; font-weight: 600; }
-    .sort { all: unset; cursor: pointer; }
-    .sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .symbol { font-weight: 600; }
-    .muted, .pnl small { color: var(--muted); margin-left: 0.25rem; }
-    .gain { color: var(--success); }
-    .loss { color: var(--danger); }
-    .none { margin: 0; padding: 1.5rem 1rem; color: var(--muted); border-bottom: 1px solid var(--border); }
+    .toolbar input {
+      max-width: 12rem;
+    }
+    .count {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: var(--text-sm);
+    }
+    /*
+     * Six columns of figures do not fit a phone: the table scrolls sideways, the page does not.
+     * The shaded edge shows there is more; the surface-coloured layer covers it at the end.
+     */
+    .scroller {
+      overflow-x: auto;
+      background:
+        linear-gradient(to left, var(--surface) 50%, transparent) right / 4rem 100% no-repeat local,
+        linear-gradient(to left, var(--shadow), transparent) right / 1.25rem 100% no-repeat scroll,
+        var(--surface);
+    }
+    .table {
+      min-width: 42rem;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr 1fr 1.1fr 1.3fr;
+      gap: var(--space-2);
+      align-items: center;
+      height: 44px;
+      padding: 0 var(--space-4);
+      border-bottom: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+    .row span:not(:first-child) {
+      text-align: right;
+    }
+    .head {
+      border-bottom-color: var(--border-strong);
+      color: var(--muted);
+      font-size: var(--text-sm);
+    }
+    .foot {
+      height: 52px;
+      border-bottom: 0;
+      font-weight: 650;
+    }
+    .total {
+      justify-self: end;
+      border-bottom: 3px double var(--text);
+    }
+    .sort {
+      all: unset;
+      cursor: pointer;
+    }
+    .sort:hover {
+      color: var(--text);
+    }
+    .sort:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .symbol {
+      font-weight: 650;
+    }
+    .muted,
+    .pnl small {
+      color: var(--muted);
+      margin-left: var(--space-1);
+    }
+    .gain {
+      color: var(--success);
+    }
+    .loss {
+      color: var(--danger);
+    }
+    .none {
+      margin: 0;
+      padding: var(--space-5) var(--space-4);
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
   `,
 })
 export class PositionsTable {

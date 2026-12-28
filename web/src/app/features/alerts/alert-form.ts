@@ -22,7 +22,7 @@ const FIELDS = ['symbol', 'direction', 'targetPrice'] as const;
   imports: [CurrencyPipe, FormField, FormRoot],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form class="card" [formRoot]="alert" novalidate aria-labelledby="alert-form-title">
+    <form class="panel" [formRoot]="alert" novalidate aria-labelledby="alert-form-title">
       <h2 id="alert-form-title">New alert</h2>
       <div class="fields">
         <div class="field">
@@ -64,26 +64,11 @@ const FIELDS = ['symbol', 'direction', 'targetPrice'] as const;
     </form>
   `,
   styles: `
-    .card {
-      padding: 1.25rem;
-      border: 1px solid var(--border);
-      border-radius: 0.75rem;
-      background: var(--surface);
-    }
-    h2 {
-      margin: 0 0 1rem;
-      font-size: 1.05rem;
-    }
     .fields {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-      gap: 0 1rem;
+      gap: 0 var(--space-4);
       align-items: start;
-    }
-    input,
-    select {
-      width: 100%;
-      min-width: 0;
     }
   `,
 })

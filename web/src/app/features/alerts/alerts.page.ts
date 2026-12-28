@@ -38,10 +38,10 @@ import { AlertForm } from './alert-form';
       <h2 id="alerts-title">Your alerts</h2>
       @if (store.alerts(); as alerts) {
         @if (alerts.length) {
-          <ul class="alerts">
+          <ul class="panel entries">
             @for (alert of alerts; track alert.id) {
               <li [attr.data-alert-id]="alert.id">
-                <span class="chip" [class.triggered]="alert.triggeredAt">{{
+                <span class="chip" [class]="alert.triggeredAt ? 'good' : 'active'">{{
                   alert.triggeredAt ? 'Triggered' : 'Active'
                 }}</span>
                 <span class="what">
@@ -83,54 +83,7 @@ import { AlertForm } from './alert-form';
   `,
   styles: `
     section {
-      margin-top: 1.5rem;
-    }
-    h2 {
-      margin: 0 0 0.75rem;
-      font-size: 1.1rem;
-    }
-    .alerts {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      border: 1px solid var(--border);
-      border-radius: 0.75rem;
-      background: var(--surface);
-    }
-    li {
-      display: grid;
-      grid-template-columns: 6.5rem 1fr auto;
-      gap: 0.75rem;
-      align-items: center;
-      padding: 0.6rem 1rem;
-      border-bottom: 1px solid var(--border);
-    }
-    li:last-child {
-      border-bottom: 0;
-    }
-    .what {
-      display: grid;
-    }
-    @media (width < 40rem) {
-      li {
-        grid-template-columns: auto 1fr auto;
-      }
-    }
-    small {
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-    .chip {
-      justify-self: start;
-      padding: 0.1rem 0.6rem;
-      border-radius: 999px;
-      border: 1px solid currentColor;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--accent);
-    }
-    .chip.triggered {
-      color: var(--success);
+      margin-top: var(--space-6);
     }
   `,
 })
