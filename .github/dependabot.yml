@@ -30,6 +30,9 @@ updates:
       # TypeScript majors follow Angular's supported range, not the latest release.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # The SignalR client follows the server, which stays on .NET 10 LTS.
+      - dependency-name: "@microsoft/signalr"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
