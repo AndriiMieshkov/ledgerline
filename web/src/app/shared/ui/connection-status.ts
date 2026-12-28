@@ -24,9 +24,9 @@ const LABELS: Record<ConnectionStatus, string> = {
     .status {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
+      gap: var(--space-2);
       color: var(--muted);
-      font-size: 0.85rem;
+      font-size: var(--text-sm);
       white-space: nowrap;
     }
 

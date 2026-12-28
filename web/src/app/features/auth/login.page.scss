@@ -1,23 +1,20 @@
 :host {
   display: grid;
-  place-items: start center;
-  padding-top: 8vh;
-}
-
-.card {
-  width: min(24rem, 100%);
-  padding: 2rem;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: var(--surface);
+  justify-content: center;
+  grid-template-columns: min(24rem, 100%);
+  padding-top: 6vh;
 }
 
 h1 {
-  margin: 0 0 1.5rem;
-  font-size: 1.35rem;
+  margin-bottom: var(--space-1);
+}
+
+.intro {
+  margin: 0 0 var(--space-5);
+  color: var(--muted);
 }
 
 button {
   width: 100%;
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
 }

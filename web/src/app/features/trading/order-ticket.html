@@ -1,4 +1,4 @@
-<form class="ticket" [formRoot]="ticket" novalidate aria-labelledby="ticket-title">
+<form class="panel" [formRoot]="ticket" novalidate aria-labelledby="ticket-title">
   <header>
     <h2 id="ticket-title">New order</h2>
     <button type="button" class="link" (click)="close()" aria-label="Close the order ticket">Close</button>
@@ -62,9 +62,15 @@
       <dd>{{ estimatedValue() === null ? '—' : (estimatedValue() | currency: currency()) }}</dd>
     </div>
     @if (ticket.side().value() === 'Buy') {
-      <div><dt>Available cash</dt><dd>{{ availableCash() | currency: currency() }}</dd></div>
+      <div>
+        <dt>Available cash</dt>
+        <dd>{{ availableCash() | currency: currency() }}</dd>
+      </div>
     } @else {
-      <div><dt>Shares available</dt><dd>{{ heldAvailable() }}</dd></div>
+      <div>
+        <dt>Shares available</dt>
+        <dd>{{ heldAvailable() }}</dd>
+      </div>
     }
   </dl>
 

@@ -5,6 +5,7 @@ import { AuthFacade } from './core/auth/auth.facade';
 import { SessionStore } from './core/auth/session.store';
 import { PriceStore } from './core/market/price.store';
 import { ConnectionStatusBadge } from './shared/ui/connection-status';
+import { ThemeToggle } from './shared/ui/theme-toggle';
 import { ToastOutlet } from './shared/ui/toast-outlet';
 
 interface NavItem {
@@ -22,7 +23,7 @@ const NAVIGATION: readonly NavItem[] = [
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ConnectionStatusBadge, ToastOutlet],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ConnectionStatusBadge, ThemeToggle, ToastOutlet],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

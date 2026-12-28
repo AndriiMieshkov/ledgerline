@@ -1,68 +1,69 @@
 .back {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
 }
 
 .title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .title h1 {
   margin: 0;
 }
 
+/* One ruled strip. What can be spent is the figure a trader looks for, so it is the large one. */
 .cash {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.75rem;
-  margin: 1.25rem 0 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3) var(--space-6);
+  margin: var(--space-4) 0 var(--space-6);
+  padding: var(--space-4) 0;
+  border-block: 1px solid var(--border);
 }
 
-.cash div {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: var(--surface);
+.cash dt {
+  font-size: var(--text-sm);
 }
 
-dt {
-  color: var(--muted);
-  font-size: 0.85rem;
+.cash dd {
+  font-size: var(--text-lg);
 }
 
-dd {
-  margin: 0.2rem 0 0;
-  font-size: 1.15rem;
-  font-variant-numeric: tabular-nums;
+.cash .lead dd {
+  font-size: var(--text-xl);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
 }
 
 .layout {
   display: grid;
-  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
 }
 
-.layout.with-ticket {
-  grid-template-columns: minmax(0, 1fr) 22rem;
-  align-items: start;
-}
-
-@media (max-width: 960px) {
+@media (width >= 60rem) {
   .layout.with-ticket {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
   }
 
+  aside {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+@media (width < 60rem) {
   aside {
     order: -1;
   }
 }
 
 section + section {
-  margin-top: 1.5rem;
-}
-
-h2 {
-  font-size: 1.1rem;
-  margin: 0 0 0.75rem;
+  margin-top: var(--space-6);
 }

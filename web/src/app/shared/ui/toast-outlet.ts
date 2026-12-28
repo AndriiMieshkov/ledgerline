@@ -8,22 +8,51 @@ import { ToastService } from '../../core/ui/toast.service';
     <div class="toasts" aria-live="polite" role="status">
       @for (toast of toastService.toasts(); track toast.id) {
         <div class="toast" [class]="toast.kind">
-          <span>{{ toast.message }}</span>
+          <span class="message">{{ toast.message }}</span>
           <button type="button" aria-label="Dismiss" (click)="toastService.dismiss(toast.id)">×</button>
         </div>
       }
     </div>
   `,
   styles: `
-    .toasts { position: fixed; right: 1rem; bottom: 1rem; display: grid; gap: 0.5rem; z-index: 10; max-width: min(28rem, calc(100vw - 2rem)); }
-    .toast {
-      display: flex; gap: 1rem; align-items: start; justify-content: space-between;
-      padding: 0.75rem 1rem; border-radius: 0.5rem; background: var(--surface); border: 1px solid var(--border);
-      box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+    .toasts {
+      position: fixed;
+      right: var(--space-4);
+      bottom: var(--space-4);
+      display: grid;
+      gap: var(--space-2);
+      z-index: 10;
+      width: min(26rem, calc(100vw - 2rem));
     }
-    .toast.error { border-color: var(--danger); }
-    .toast.success { border-color: var(--success); }
-    button { border: 0; background: none; font-size: 1.1rem; line-height: 1; cursor: pointer; color: var(--muted); }
+    .toast {
+      display: flex;
+      gap: var(--space-3);
+      align-items: start;
+      padding: var(--space-3) var(--space-4);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      box-shadow: 0 6px 20px var(--shadow);
+    }
+    .toast.error {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+    .toast.success {
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+    .message {
+      flex: 1;
+    }
+    button {
+      padding: 0 var(--space-1);
+      border: 0;
+      background: none;
+      font-size: var(--text-lg);
+      line-height: 1.35;
+      color: inherit;
+    }
   `,
 })
 export class ToastOutlet {

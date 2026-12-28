@@ -14,10 +14,29 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     </section>
   `,
   styles: `
-    .empty { padding: 2.5rem 1.5rem; border: 1px dashed var(--border); border-radius: 0.75rem; text-align: center; }
-    .empty h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
-    .empty p { margin: 0 0 1rem; color: var(--muted); }
-    .problem { border-color: var(--danger); }
+    .empty {
+      padding: var(--space-6) var(--space-5);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      text-align: center;
+    }
+    .empty h2 {
+      margin: 0 0 var(--space-1);
+    }
+    .empty p {
+      margin: 0 0 var(--space-4);
+      color: var(--muted);
+    }
+    .empty p:last-child {
+      margin: 0;
+    }
+    .problem {
+      border: 1px solid var(--danger);
+      background: var(--danger-soft);
+    }
+    .problem p {
+      color: var(--text);
+    }
   `,
 })
 export class EmptyState {

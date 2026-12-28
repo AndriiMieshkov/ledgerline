@@ -7,12 +7,17 @@
         <a [routerLink]="item.path" routerLinkActive="active">{{ item.label }}</a>
       }
     </nav>
-    <div class="account">
+  }
+  <div class="account">
+    @if (session.isSignedIn()) {
       <app-connection-status [status]="prices.status()" />
       <span class="email">{{ session.user()?.email }}</span>
+    }
+    <app-theme-toggle />
+    @if (session.isSignedIn()) {
       <button type="button" (click)="signOut()">Sign out</button>
-    </div>
-  }
+    }
+  </div>
 </header>
 
 <main class="shell-main">

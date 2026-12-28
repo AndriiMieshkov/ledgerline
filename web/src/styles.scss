@@ -1,26 +1,49 @@
+/*
+ * Design tokens. Components use these and never raw colours. Each colour carries its light and dark
+ * value; `color-scheme` picks one: the system preference, or the theme toggle through data-theme.
+ * e2e/theme.spec.ts checks the text pairs against WCAG AA in both themes.
+ */
 :root {
   color-scheme: light dark;
-  --text: #16181d;
-  --muted: #5b6270;
-  --border: #dfe2e8;
-  --surface: #ffffff;
-  --background: #f6f7f9;
-  --accent: #2f5bea;
-  --danger: #c4314b;
-  --success: #1f8a4c;
+
+  --background: light-dark(#f3f6f5, #101615);
+  --surface: light-dark(#ffffff, #18201e);
+  --text: light-dark(#15211f, #e6ecea);
+  --muted: light-dark(#55625f, #9daaa6);
+  --border: light-dark(#d7dedb, #2a3532);
+  --border-strong: light-dark(#7f8d89, #6f7f7a);
+  --accent: light-dark(#1f4e8c, #8db8f2);
+  --accent-soft: light-dark(#e4edf8, #1d2f45);
+  --on-accent: light-dark(#ffffff, #0c1a2b);
+  --danger: light-dark(#b3261e, #ff8f85);
+  --danger-soft: light-dark(#fbe9e7, #3d211f);
+  --success: light-dark(#1a6e41, #62cf95);
+  --success-soft: light-dark(#e2f3e9, #17352a);
+  --shadow: light-dark(rgb(21 33 31 / 14%), rgb(0 0 0 / 50%));
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --text-xs: 0.8rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.75rem;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #e8eaef;
-    --muted: #9aa1ad;
-    --border: #2c313a;
-    --surface: #171a20;
-    --background: #0f1115;
-    --accent: #7a9bff;
-    --danger: #ff6b81;
-    --success: #4cc38a;
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 *,
@@ -31,35 +54,80 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   color: var(--text);
   background: var(--background);
   line-height: 1.5;
 }
 
+h1,
+h2 {
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
 h1 {
-  margin: 0 0 1.25rem;
-  font-size: 1.5rem;
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-xl);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-lg);
+  font-weight: 650;
 }
 
 a {
   color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 button {
   font: inherit;
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
 }
 
+button:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
 button.primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+
+button.link {
+  border: 0;
+  background: none;
+  padding: var(--space-1) var(--space-2);
+  color: var(--accent);
 }
 
 button:disabled {
@@ -69,29 +137,29 @@ button:disabled {
 
 .field {
   display: grid;
-  gap: 0.35rem;
-  margin-bottom: 1rem;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
 }
 
 label {
-  font-size: 0.9rem;
-  font-weight: 550;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 input,
 select {
   font: inherit;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--background);
+  width: 100%;
+  min-width: 0;
+  min-height: 2.6rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   color: var(--text);
 }
 
-input:focus-visible,
-select:focus-visible,
-button:focus-visible,
-a:focus-visible {
+:is(input, select, button, a):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -100,40 +168,123 @@ a:focus-visible {
 .form-error {
   margin: 0;
   color: var(--danger);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .form-error {
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
 }
 
 .hint {
   margin: 0;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A bordered surface: forms, lists and tables. */
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+form.panel {
+  padding: var(--space-5);
+}
+
+/* Ruled entries, one per line, as in a ledger: a state, what it is about, then actions. */
+.entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entries li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.entries li:last-child {
+  border-bottom: 0;
+}
+
+.entries .what {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.entries :is(small, time) {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width < 40rem) {
+  .entries li {
+    flex-wrap: wrap;
+  }
+
+  /* The description takes its own line; the state and actions share the next one. */
+  .entries .what {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .entries button {
+    margin-left: auto;
+  }
+}
+
+/* A state in words; the tint only repeats it. */
+.chip {
+  flex: none;
+  min-width: 5.5rem;
+  padding: 0.1rem var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: center;
+}
+
+.chip.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.chip.good {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.chip.bad {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .banner {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
   border: 1px solid var(--danger);
-  border-radius: 0.75rem;
-  background: var(--surface);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
 }
 
 .banner p {
   margin: 0;
   flex: 1;
-}
-
-button.link {
-  border: 0;
-  background: none;
-  padding: 0.25rem 0.5rem;
-  color: var(--accent);
 }
 
 /* Read by screen readers, not shown. */

@@ -20,10 +20,22 @@
   }
 
   <dl class="cash" aria-label="Cash">
-    <div><dt>Cash</dt><dd>{{ p.cash | currency: p.currency }}</dd></div>
-    <div><dt>Available</dt><dd data-testid="available-cash">{{ p.availableCash | currency: p.currency }}</dd></div>
-    <div><dt>Reserved</dt><dd>{{ p.reservedCash | currency: p.currency }}</dd></div>
-    <div><dt>Position limit</dt><dd>{{ p.maxPositionValue | currency: p.currency }}</dd></div>
+    <div class="lead">
+      <dt>Available</dt>
+      <dd data-testid="available-cash">{{ p.availableCash | currency: p.currency }}</dd>
+    </div>
+    <div>
+      <dt>Cash</dt>
+      <dd>{{ p.cash | currency: p.currency }}</dd>
+    </div>
+    <div>
+      <dt>Reserved</dt>
+      <dd>{{ p.reservedCash | currency: p.currency }}</dd>
+    </div>
+    <div>
+      <dt>Position limit</dt>
+      <dd>{{ p.maxPositionValue | currency: p.currency }}</dd>
+    </div>
   </dl>
 
   <div class="layout" [class.with-ticket]="canTrade() && ticketOpen()">

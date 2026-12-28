@@ -2,7 +2,7 @@ import { expect, Page, test } from '@playwright/test';
 import { signIn } from './session';
 
 async function deleteAll(page: Page): Promise<void> {
-  const items = page.locator('.alerts li');
+  const items = page.locator('[data-alert-id]');
   for (let left = await items.count(); left > 0; left--) {
     await items
       .first()
@@ -19,7 +19,7 @@ test('an alert triggers when the price reaches it and is announced on another pa
   await signIn(page, 'viewer');
   await page.getByRole('link', { name: 'Alerts' }).click();
   await expect(page.getByRole('heading', { name: 'Your alerts' })).toBeVisible();
-  await expect(page.locator('.alerts').or(page.getByText('No alerts yet'))).toBeVisible();
+  await expect(page.locator('.entries').or(page.getByText('No alerts yet'))).toBeVisible();
   await deleteAll(page);
 
   await page.getByLabel('Instrument').selectOption('MSFT');
@@ -31,14 +31,14 @@ test('an alert triggers when the price reaches it and is announced on another pa
     await page.getByLabel('When the price is').selectOption(direction);
     await page.getByLabel('Target price').fill(target.toFixed(2));
     await page.getByRole('button', { name: 'Create alert' }).click();
-    await expect(page.locator('.alerts li').filter({ hasText: direction.toLowerCase() })).toBeVisible();
+    await expect(page.locator('[data-alert-id]').filter({ hasText: direction.toLowerCase() })).toBeVisible();
   }
 
   await page.getByRole('link', { name: 'Portfolios' }).click();
   await expect(page.getByText(/^MSFT reached \$.*your alert/)).toBeVisible({ timeout: 120_000 });
 
   await page.getByRole('link', { name: 'Alerts' }).click();
-  await expect(page.locator('.alerts li').filter({ hasText: 'Triggered' })).toHaveCount(1);
+  await expect(page.locator('[data-alert-id]').filter({ hasText: 'Triggered' })).toHaveCount(1);
   await deleteAll(page);
   await expect(page.getByText('No alerts yet')).toBeVisible();
 });
