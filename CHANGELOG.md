@@ -7,11 +7,18 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Portfolio dashboard: total value with its gain or loss over the past hour, day or week, a value
+  chart and the allocation between holdings and cash. All of it follows the live prices.
+- `GET /api/v1/portfolios/{id}/value-history`. The server stores each portfolio's value every minute
+  and keeps a week.
+- Demo portfolios start with holdings and a week of simulated history.
 - Light and dark themes. The app follows the system theme until the user switches it in the header.
 
 ### Changed
 
 - A new visual design built on shared design tokens, with layouts that fit narrow screens.
+- Dropdowns have their own design, including the open list in browsers that support it.
+- The app uses the open-source typeface Instrument Sans, served from its own origin.
 
 ### Fixed
 
