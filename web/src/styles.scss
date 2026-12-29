@@ -1,3 +1,5 @@
+@use '@fontsource-variable/instrument-sans/wght.css';
+
 /*
  * Design tokens. Components use these and never raw colours. Each colour carries its light and dark
  * value; `color-scheme` picks one: the system preference, or the theme toggle through data-theme.
@@ -21,6 +23,20 @@
   --success-soft: light-dark(#e2f3e9, #17352a);
   --shadow: light-dark(rgb(21 33 31 / 14%), rgb(0 0 0 / 50%));
 
+  /*
+   * Chart colours in a fixed order, checked for colour blindness between neighbours in both themes.
+   * Marks only, never text. Some light ones are under 3:1 on white, so charts also name every part.
+   */
+  --chart-1: light-dark(#257de0, #338ced);
+  --chart-2: light-dark(#f47230, #e76624);
+  --chart-3: light-dark(#00b894, #00a888);
+  --chart-4: light-dark(#f2a600, #d28e05);
+  --chart-5: light-dark(#ee7fac, #e24d8b);
+  --chart-6: light-dark(#008a17, #0aac23);
+  --chart-7: light-dark(#6a4ce2, #9887ef);
+  --chart-8: light-dark(#ec4647, #eb6263);
+  --chart-cash: light-dark(#a9b5b1, #5d6b67);
+
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -33,6 +49,7 @@
   --text-md: 1rem;
   --text-lg: 1.125rem;
   --text-xl: 1.75rem;
+  --text-hero: clamp(2.25rem, 1.6rem + 2.6vw, 3.25rem);
 
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
@@ -55,6 +72,7 @@
 body {
   margin: 0;
   font-family:
+    'Instrument Sans Variable',
     system-ui,
     -apple-system,
     'Segoe UI',
@@ -157,6 +175,108 @@ select {
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--text);
+}
+
+/*
+ * Dropdowns stay native selects, so forms, keyboard and screen readers work as usual; only the look
+ * is ours. Browsers with customisable selects also style the open list; others show the system's.
+ */
+select {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  appearance: none;
+  padding-right: 2.5rem;
+  /* Two halves of a small arrow, because a background image cannot use a colour token. */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--muted) 50%);
+  background-position:
+    right 1.15rem center,
+    right 0.85rem center;
+  background-size: 0.3rem 0.3rem;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+select:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  /* A long choice wraps beside the arrow, but only its first line shows; the symbol comes first. */
+  select {
+    align-items: flex-start;
+    height: 2.6rem;
+    padding-right: var(--space-3);
+    overflow: clip;
+    overflow-clip-margin: content-box;
+    background-image: none;
+  }
+
+  select::picker-icon {
+    content: '';
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin: 0.25rem 0 0 auto;
+    background: var(--muted);
+    mask: var(--chevron) center / contain no-repeat;
+    transition: rotate 120ms;
+  }
+
+  select:open {
+    border-color: var(--accent);
+  }
+
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  select::picker(select) {
+    margin-block: var(--space-1);
+    padding: var(--space-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: 0 8px 24px var(--shadow);
+    color: var(--text);
+  }
+
+  option {
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+  }
+
+  option:is(:hover, :focus-visible) {
+    outline: none;
+    background: var(--accent-soft);
+  }
+
+  option:checked {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  option::checkmark {
+    order: 1;
+  }
+
+  /* "Choose…" only labels an empty field; it is not a choice. */
+  option[value='']:disabled {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  select::picker-icon {
+    transition: none;
+  }
 }
 
 :is(input, select, button, a):focus-visible {
