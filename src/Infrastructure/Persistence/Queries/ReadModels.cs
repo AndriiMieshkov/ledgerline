@@ -29,6 +29,27 @@ internal sealed class PortfolioQueries(LedgerlineDbContext context) : IPortfolio
         return [.. portfolios.Select(p => PortfolioDto.From(p, prices))];
     }
 
+    public async Task<IReadOnlyList<ValuePointDto>?> ListValuesAsync(
+        Guid portfolioId, string? ownerId, DateTimeOffset from, int stepMinutes, CancellationToken cancellationToken)
+    {
+        var id = new PortfolioId(portfolioId);
+        if (!await Visible(context, ownerId).AnyAsync(p => p.Id == id, cancellationToken))
+        {
+            return null;
+        }
+
+        // Thinned by the database: a week is over 10,000 rows, the chart shows one per hour.
+        var stored = context.ValueSnapshots.AsNoTracking().Where(s => s.PortfolioId == id && s.TakenAt >= from);
+        var lastOfEachStep = stored
+            .GroupBy(s => EF.Functions.DateDiffMinute(DateTimeOffset.UnixEpoch, s.TakenAt) / stepMinutes)
+            .Select(step => step.Max(s => s.TakenAt));
+        return await stored
+            .Where(s => lastOfEachStep.Contains(s.TakenAt))
+            .OrderBy(s => s.TakenAt)
+            .Select(s => new ValuePointDto(s.TakenAt, s.Value.Amount))
+            .ToListAsync(cancellationToken);
+    }
+
     // The instrument list is small reference data, so one query loads every price.
     private async Task<Dictionary<Symbol, Money>> PricesAsync(CancellationToken cancellationToken) =>
         (await context.Instruments.AsNoTracking().ToListAsync(cancellationToken))

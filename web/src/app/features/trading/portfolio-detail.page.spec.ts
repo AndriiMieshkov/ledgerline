@@ -64,6 +64,7 @@ describe('PortfolioDetailPage', () => {
       orders: vi.fn().mockReturnValue(of([open])),
       instruments: vi.fn().mockReturnValue(of([])),
       cancelOrder: vi.fn(),
+      valueHistory: vi.fn().mockReturnValue(of({ range: 'Day', stepMs: 600_000, points: [] })),
     };
     await TestBed.configureTestingModule({
       imports: [PortfolioDetailPage],

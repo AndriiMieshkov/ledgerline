@@ -65,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IInstrumentRepository, InstrumentRepository>();
         services.AddScoped<IPriceAlertRepository, PriceAlertRepository>();
+        services.AddScoped<IValueSnapshotRepository, ValueSnapshotRepository>();
         services.AddScoped<IPriceAlertQueries, PriceAlertQueries>();
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
@@ -82,6 +83,12 @@ public static class DependencyInjection
             return new PriceWalk(simulator.MaxMovePercent / 100m, simulator.Seed is { } seed ? new Random(seed) : new Random());
         });
         services.AddHostedService<PriceSimulator>();
+
+        services.AddOptions<ValueRecorderOptions>()
+            .Bind(configuration.GetSection(ValueRecorderOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddHostedService<ValueRecorder>();
 
         services.AddHealthChecks()
             .AddCheck<SqlServerHealthCheck>("sqlserver", tags: [HealthCheckTags.Ready]);

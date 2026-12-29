@@ -12,6 +12,13 @@ public interface IPortfolioQueries
     Task<PortfolioDto?> GetAsync(Guid portfolioId, string? ownerId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<PortfolioDto>> ListAsync(string? ownerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Stored values since <paramref name="from"/>, oldest first, thinned to the last one of every
+    /// <paramref name="stepMinutes"/>. Returns <c>null</c> when the portfolio does not exist or is not visible.
+    /// </summary>
+    Task<IReadOnlyList<ValuePointDto>?> ListValuesAsync(
+        Guid portfolioId, string? ownerId, DateTimeOffset from, int stepMinutes, CancellationToken cancellationToken);
 }
 
 public interface IOrderQueries

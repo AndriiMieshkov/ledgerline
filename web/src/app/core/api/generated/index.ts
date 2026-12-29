@@ -26,6 +26,9 @@ export type { PortfolioDto } from './models/portfolio-dto';
 export type { PositionDto } from './models/position-dto';
 export type { PriceAlertDto } from './models/price-alert-dto';
 export type { ProblemDetails } from './models/problem-details';
+export type { ValueHistoryDto } from './models/value-history-dto';
+export type { ValuePointDto } from './models/value-point-dto';
+export type { ValueRange } from './models/value-range';
 
 export type { Login$Params as Login$Params } from './fn/auth/login';
 export { login as login } from './fn/auth/login';
@@ -37,6 +40,8 @@ export type { ListPortfolios$Params as ListPortfolios$Params } from './fn/portfo
 export { listPortfolios as listPortfolios } from './fn/portfolios/list-portfolios';
 export type { GetPortfolio$Params as GetPortfolio$Params } from './fn/portfolios/get-portfolio';
 export { getPortfolio as getPortfolio } from './fn/portfolios/get-portfolio';
+export type { GetValueHistory$Params as GetValueHistory$Params } from './fn/portfolios/get-value-history';
+export { getValueHistory as getValueHistory } from './fn/portfolios/get-value-history';
 export type { ListOrders$Params as ListOrders$Params } from './fn/portfolios/list-orders';
 export { listOrders as listOrders } from './fn/portfolios/list-orders';
 export type { ListInstruments$Params as ListInstruments$Params } from './fn/instruments/list-instruments';

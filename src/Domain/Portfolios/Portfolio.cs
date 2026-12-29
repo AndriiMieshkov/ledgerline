@@ -88,6 +88,17 @@ public sealed class Portfolio : AggregateRoot<PortfolioId>
     }
 
     /// <summary>
+    /// Cash plus every position at its market price. Reserved cash and shares count: they are still
+    /// owned. A position without a price is valued at its average cost.
+    /// </summary>
+    public Money TotalValue(IReadOnlyDictionary<Symbol, Money> marketPrices)
+    {
+        ArgumentNullException.ThrowIfNull(marketPrices);
+        return _positions.Aggregate(
+            Cash, (total, position) => total + marketPrices.GetValueOrDefault(position.Symbol, position.AverageCost).Multiply(position.Quantity));
+    }
+
+    /// <summary>
     /// Creates an order after checking the rules that need the portfolio: cash on a buy (at the limit
     /// price, or the reference price for a market order), the position limit, and holdings on a sell.
     /// </summary>

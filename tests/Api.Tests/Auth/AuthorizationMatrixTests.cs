@@ -11,7 +11,7 @@ namespace Ledgerline.Api.Tests.Auth;
 /// </summary>
 public sealed class AuthorizationMatrixTests(ApiFactory api)
 {
-    public enum Endpoint { ListPortfolios, GetPortfolio, ListOrders, GetOrder, PlaceOrder, CancelOrder, ListInstruments, ListAlerts, CreateAlert, DeleteAlert }
+    public enum Endpoint { ListPortfolios, GetPortfolio, GetValueHistory, ListOrders, GetOrder, PlaceOrder, CancelOrder, ListInstruments, ListAlerts, CreateAlert, DeleteAlert }
 
     private const string Anonymous = "anonymous";
 
@@ -20,6 +20,7 @@ public sealed class AuthorizationMatrixTests(ApiFactory api)
     {
         Endpoint.ListPortfolios => "GET /api/v1/portfolios",
         Endpoint.GetPortfolio => "GET /api/v1/portfolios/{id}",
+        Endpoint.GetValueHistory => "GET /api/v1/portfolios/{id}/value-history",
         Endpoint.ListOrders => "GET /api/v1/portfolios/{id}/orders",
         Endpoint.GetOrder => "GET /api/v1/orders/{id}",
         Endpoint.PlaceOrder => "POST /api/v1/orders",
@@ -42,6 +43,11 @@ public sealed class AuthorizationMatrixTests(ApiFactory api)
         { Endpoint.GetPortfolio, Roles.Viewer, HttpStatusCode.OK },
         { Endpoint.GetPortfolio, Roles.Trader, HttpStatusCode.OK },
         { Endpoint.GetPortfolio, Roles.Admin, HttpStatusCode.OK },
+
+        { Endpoint.GetValueHistory, Anonymous, HttpStatusCode.Unauthorized },
+        { Endpoint.GetValueHistory, Roles.Viewer, HttpStatusCode.OK },
+        { Endpoint.GetValueHistory, Roles.Trader, HttpStatusCode.OK },
+        { Endpoint.GetValueHistory, Roles.Admin, HttpStatusCode.OK },
 
         { Endpoint.ListOrders, Anonymous, HttpStatusCode.Unauthorized },
         { Endpoint.ListOrders, Roles.Viewer, HttpStatusCode.OK },
@@ -145,6 +151,7 @@ public sealed class AuthorizationMatrixTests(ApiFactory api)
         {
             Endpoint.ListPortfolios => client.GetAsync("/api/v1/portfolios", ct),
             Endpoint.GetPortfolio => client.GetAsync($"/api/v1/portfolios/{portfolioId}", ct),
+            Endpoint.GetValueHistory => client.GetAsync($"/api/v1/portfolios/{portfolioId}/value-history", ct),
             Endpoint.ListOrders => client.GetAsync($"/api/v1/portfolios/{portfolioId}/orders", ct),
             Endpoint.GetOrder => client.GetAsync($"/api/v1/orders/{orderId}", ct),
             Endpoint.PlaceOrder => client.PlaceAsync(OrderClient.LimitBuy(portfolioId, quantity: 1), OrderClient.NewKey()),

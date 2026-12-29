@@ -22,6 +22,8 @@ public sealed class LedgerlineDbContext(DbContextOptions<LedgerlineDbContext> op
 
     public DbSet<Instrument> Instruments => Set<Instrument>();
 
+    public DbSet<ValueSnapshot> ValueSnapshots => Set<ValueSnapshot>();
+
     public DbSet<PriceAlert> PriceAlerts => Set<PriceAlert>();
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();

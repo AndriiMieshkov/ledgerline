@@ -54,6 +54,20 @@ public interface IPriceAlertRepository
     void Remove(PriceAlert alert);
 }
 
+public interface IValueSnapshotRepository
+{
+    /// <summary>Whether the snapshots of this minute are already stored.</summary>
+    Task<bool> ExistsAsync(DateTimeOffset takenAt, CancellationToken cancellationToken);
+
+    /// <summary>Every portfolio, of every owner, read only. System use only.</summary>
+    Task<IReadOnlyList<Portfolio>> ListPortfoliosAsync(CancellationToken cancellationToken);
+
+    void AddRange(IEnumerable<ValueSnapshot> snapshots);
+
+    /// <summary>Deletes older snapshots at once, inside the current transaction.</summary>
+    Task DeleteBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken);
+}
+
 public interface IAuditLog
 {
     void Add(AuditEntry entry);

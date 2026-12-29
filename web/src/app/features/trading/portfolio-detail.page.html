@@ -19,27 +19,31 @@
     </div>
   }
 
-  <dl class="cash" aria-label="Cash">
-    <div class="lead">
-      <dt>Available</dt>
-      <dd data-testid="available-cash">{{ p.availableCash | currency: p.currency }}</dd>
-    </div>
-    <div>
-      <dt>Cash</dt>
-      <dd>{{ p.cash | currency: p.currency }}</dd>
-    </div>
-    <div>
-      <dt>Reserved</dt>
-      <dd>{{ p.reservedCash | currency: p.currency }}</dd>
-    </div>
-    <div>
-      <dt>Position limit</dt>
-      <dd>{{ p.maxPositionValue | currency: p.currency }}</dd>
-    </div>
-  </dl>
-
   <div class="layout" [class.with-ticket]="canTrade() && ticketOpen()">
     <div class="main">
+      <app-portfolio-dashboard [portfolio]="p" [positions]="livePositions()" [pricedAt]="pricedAt()" />
+
+      <dl class="figures" aria-label="Cash and limits">
+        <div>
+          <dt>Available cash</dt>
+          <dd data-testid="available-cash">{{ p.availableCash | currency: p.currency }}</dd>
+        </div>
+        <div>
+          <dt>Reserved for orders</dt>
+          <dd>{{ p.reservedCash | currency: p.currency }}</dd>
+        </div>
+        <div>
+          <dt>Unrealised P&amp;L</dt>
+          <dd [class.gain]="unrealisedPnl() > 0" [class.loss]="unrealisedPnl() < 0">
+            {{ unrealisedPnl() | currency: p.currency }}
+          </dd>
+        </div>
+        <div>
+          <dt>Limit per position</dt>
+          <dd>{{ p.maxPositionValue | currency: p.currency }}</dd>
+        </div>
+      </dl>
+
       <section aria-labelledby="positions-title">
         <h2 id="positions-title">Positions</h2>
         <app-positions-table [positions]="livePositions()" [currency]="p.currency" />

@@ -277,6 +277,95 @@
         }
       }
     },
+    "/api/v1/portfolios/{portfolioId}/value-history": {
+      "get": {
+        "tags": [
+          "Portfolios"
+        ],
+        "summary": "What the portfolio was worth over the last hour, day (default) or week, oldest first.",
+        "operationId": "GetValueHistory",
+        "parameters": [
+          {
+            "name": "portfolioId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ValueRange"
+            }
+          }
+        ],
+        "responses": {
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValueHistoryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/portfolios/{portfolioId}/orders": {
       "get": {
         "tags": [
@@ -1461,6 +1550,63 @@
           }
         },
         "additionalProperties": false
+      },
+      "ValueHistoryDto": {
+        "required": [
+          "range",
+          "from",
+          "stepMinutes",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/ValueRange"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stepMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValuePointDto"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "Portfolio values since `from`, oldest first and at most one per `stepMinutes`."
+      },
+      "ValuePointDto": {
+        "required": [
+          "at",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a portfolio was worth at one moment, in the portfolio's currency."
+      },
+      "ValueRange": {
+        "enum": [
+          "Hour",
+          "Day",
+          "Week"
+        ],
+        "description": "How far back a value chart looks."
       }
     }
   },

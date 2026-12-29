@@ -20,3 +20,6 @@ export type { PortfolioDto } from './models/portfolio-dto';
 export type { PositionDto } from './models/position-dto';
 export type { PriceAlertDto } from './models/price-alert-dto';
 export type { ProblemDetails } from './models/problem-details';
+export type { ValueHistoryDto } from './models/value-history-dto';
+export type { ValuePointDto } from './models/value-point-dto';
+export type { ValueRange } from './models/value-range';

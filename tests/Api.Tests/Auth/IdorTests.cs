@@ -25,6 +25,7 @@ public sealed class IdorTests(ApiFactory api)
         var (orderId, version) = await api.CreateOrderAsync(portfolioId);
 
         Assert.Equal(HttpStatusCode.NotFound, (await attacker.GetAsync($"/api/v1/portfolios/{portfolioId}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await attacker.GetAsync($"/api/v1/portfolios/{portfolioId}/value-history", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await attacker.GetAsync($"/api/v1/portfolios/{portfolioId}/orders", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await attacker.GetAsync($"/api/v1/orders/{orderId}", Ct)).StatusCode);
 

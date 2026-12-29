@@ -11,6 +11,8 @@ export type { ListPortfolios$Params as ListPortfolios$Params } from './fn/portfo
 export { listPortfolios as listPortfolios } from './fn/portfolios/list-portfolios';
 export type { GetPortfolio$Params as GetPortfolio$Params } from './fn/portfolios/get-portfolio';
 export { getPortfolio as getPortfolio } from './fn/portfolios/get-portfolio';
+export type { GetValueHistory$Params as GetValueHistory$Params } from './fn/portfolios/get-value-history';
+export { getValueHistory as getValueHistory } from './fn/portfolios/get-value-history';
 export type { ListOrders$Params as ListOrders$Params } from './fn/portfolios/list-orders';
 export { listOrders as listOrders } from './fn/portfolios/list-orders';
 export type { ListInstruments$Params as ListInstruments$Params } from './fn/instruments/list-instruments';

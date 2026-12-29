@@ -8,36 +8,47 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  min-height: 2.75rem;
 }
 
 .title h1 {
   margin: 0;
 }
 
-/* One ruled strip. What can be spent is the figure a trader looks for, so it is the large one. */
-.cash {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-3) var(--space-6);
-  margin: var(--space-4) 0 var(--space-6);
+.layout {
+  margin-top: var(--space-4);
+}
+
+.main {
+  /* The charts inside sit side by side only where this column, not the window, has room. */
+  container: portfolio / inline-size;
+}
+
+/* One ruled strip of the figures behind the total. */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0 0 var(--space-6);
   padding: var(--space-4) 0;
   border-block: 1px solid var(--border);
 }
 
-.cash dt {
+.figures dt {
   font-size: var(--text-sm);
 }
 
-.cash dd {
+.figures dd {
   font-size: var(--text-lg);
+  font-weight: 600;
 }
 
-.cash .lead dd {
-  font-size: var(--text-xl);
-  font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+.gain {
+  color: var(--success);
+}
+
+.loss {
+  color: var(--danger);
 }
 
 .layout {

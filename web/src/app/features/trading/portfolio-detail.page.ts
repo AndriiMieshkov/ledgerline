@@ -24,7 +24,9 @@ import { LoadingState } from '../../shared/ui/loading-state';
 import { withLivePrices } from '../portfolios/live-prices';
 import { OrderView } from '../portfolios/portfolio.adapter';
 import { PortfolioApi } from '../portfolios/portfolio.api';
+import { PortfolioDashboard } from '../portfolios/portfolio-dashboard';
 import { PositionsTable } from '../portfolios/positions-table';
+import { totalPositions, valuePosition } from '../portfolios/positions';
 import { dueOrders } from './marketable';
 import { OrderHistory } from './order-history';
 import { OrderTicket } from './order-ticket';
@@ -37,7 +39,16 @@ import { OrderTicket } from './order-ticket';
  */
 @Component({
   selector: 'app-portfolio-detail-page',
-  imports: [CurrencyPipe, RouterLink, EmptyState, LoadingState, OrderHistory, OrderTicket, PositionsTable],
+  imports: [
+    CurrencyPipe,
+    RouterLink,
+    EmptyState,
+    LoadingState,
+    OrderHistory,
+    OrderTicket,
+    PortfolioDashboard,
+    PositionsTable,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './portfolio-detail.page.html',
   styleUrl: './portfolio-detail.page.scss',
@@ -79,6 +90,12 @@ export class PortfolioDetailPage {
     this.portfolioRequestedAt,
     this.live,
     (position, marketPrice) => ({ ...position, marketPrice }),
+  );
+
+  /** When the prices behind the positions were current, on this device's clock. */
+  protected readonly pricedAt = computed(() => Math.max(this.live.receivedAt() ?? 0, this.portfolioRequestedAt()));
+  protected readonly unrealisedPnl = computed(
+    () => totalPositions(this.livePositions().map(valuePosition)).unrealisedPnl,
   );
 
   protected readonly liveInstruments = withLivePrices(

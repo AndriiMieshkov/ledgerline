@@ -138,6 +138,26 @@ page. It compares each tick with the active alerts and asks the API only when on
 triggered, at most once per tick, and again after a reconnect. The portfolio page uses the same
 `TickWatch` for orders that should have filled.
 
+## Portfolio value history
+
+`ValueRecorder` (a second `BackgroundService`) sends `RecordPortfolioValuesCommand` once a minute. It
+stores what every portfolio is worth, cash plus positions at the reference price, as one
+`ValueSnapshots` row, and deletes rows older than a week, the longest range a chart shows. A minute
+that is already stored is skipped, so a restart adds nothing twice.
+
+`GET /api/v1/portfolios/{id}/value-history?range=Hour|Day|Week` returns the last value of every minute,
+ten minutes or hour. The database does the thinning, so a week is about 170 points instead of 10,000
+rows. The usual ownership check applies: someone else's portfolio is not found.
+
+The web app loads a range once and then continues the line from streamed prices, so the chart moves
+without polling. After a lost connection it loads the range again, because the server kept recording.
+Both charts are SVG and HTML drawn by Angular templates, without a chart library. Each has a text
+form: the value chart reads out points with the arrow keys and offers a table, and the allocation bar
+is described by the list under it.
+
+In Development the demo portfolios start with holdings and a simulated week of history, walked back
+from the current prices (`DemoPortfolio`).
+
 ## Idempotency
 
 `POST /api/v1/orders` requires an `Idempotency-Key` header (letters, digits, `._:-`, up to 100).

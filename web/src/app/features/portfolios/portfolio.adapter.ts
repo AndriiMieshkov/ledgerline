@@ -1,4 +1,5 @@
-import { InstrumentDto, OrderDto, PortfolioDto, PositionDto } from '../../core/api/generated/models';
+import { InstrumentDto, OrderDto, PortfolioDto, PositionDto, ValueHistoryDto } from '../../core/api/generated/models';
+import { ValueHistory } from './charts/value-series';
 
 /** What the portfolio screens show. Changes to the API contract stop here, not in templates. */
 export interface PortfolioSummary {
@@ -66,7 +67,11 @@ export function toPortfolioSummary(dto: PortfolioDto): PortfolioSummary {
 }
 
 export function toPortfolioDetail(dto: PortfolioDto): PortfolioDetail {
-  return { ...toPortfolioSummary(dto), maxPositionValue: dto.maxPositionValue.amount, positions: dto.positions.map(toPositionView) };
+  return {
+    ...toPortfolioSummary(dto),
+    maxPositionValue: dto.maxPositionValue.amount,
+    positions: dto.positions.map(toPositionView),
+  };
 }
 
 function toPositionView(dto: PositionDto): PositionView {
@@ -77,6 +82,14 @@ function toPositionView(dto: PositionDto): PositionView {
     availableQuantity: dto.availableQuantity,
     averageCost: dto.averageCost.amount,
     marketPrice: dto.marketPrice.amount,
+  };
+}
+
+export function toValueHistory(dto: ValueHistoryDto): ValueHistory {
+  return {
+    range: dto.range,
+    stepMs: dto.stepMinutes * 60_000,
+    points: dto.points.map(({ at, value }) => ({ at: Date.parse(at), value })),
   };
 }
 
@@ -98,5 +111,10 @@ export function toOrderView(dto: OrderDto): OrderView {
 }
 
 export function toInstrumentView(dto: InstrumentDto): InstrumentView {
-  return { symbol: dto.symbol, name: dto.name, referencePrice: dto.referencePrice.amount, currency: dto.referencePrice.currency };
+  return {
+    symbol: dto.symbol,
+    name: dto.name,
+    referencePrice: dto.referencePrice.amount,
+    currency: dto.referencePrice.currency,
+  };
 }
