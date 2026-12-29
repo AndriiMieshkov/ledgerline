@@ -12,7 +12,8 @@ async function msftShares(page: Page): Promise<number> {
   return Number(text.split('(')[0].replace(/[^0-9]/g, ''));
 }
 
-test('a trader places a market order and sees the position change', async ({ page }) => {
+// Also covers the dashboard: sign-in allows five attempts a minute, so tests share sessions.
+test('a trader places a market order and sees the position and the dashboard change', async ({ page }) => {
   await signIn(page, 'trader');
   await page.getByRole('link', { name: 'Growth' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Growth' })).toBeVisible();
@@ -32,7 +33,20 @@ test('a trader places a market order and sees the position change', async ({ pag
   let requests = 0;
   page.on('request', (request) => (requests += request.url().includes('/api/') ? 1 : 0));
   await expect(page.locator('app-positions-table [data-symbol="MSFT"] [data-move]')).toBeVisible();
+  const total = page.getByTestId('total-value');
+  const valueBefore = await total.innerText();
+  await expect(total).not.toHaveText(valueBefore);
   expect(requests).toBe(0);
+
+  // The dashboard: allocation, ranges and reading the chart with the keyboard.
+  await expect(page.locator('app-allocation-chart [data-part="MSFT"]')).toBeVisible();
+  const week = page.waitForResponse((response) => response.url().includes('value-history?range=Week'));
+  await page.getByRole('radio', { name: 'Past week' }).check({ force: true });
+  expect((await week).status()).toBe(200);
+  const chart = page.getByRole('slider', { name: 'Value' });
+  await chart.press('Home');
+  await expect(chart).toHaveAttribute('aria-valuenow', '1');
+  await expect(chart).toHaveAttribute('aria-valuetext', /^\$[\d,]+\.\d{2}, /);
 });
 
 test('a viewer sees the portfolio but no order ticket', async ({ page }) => {

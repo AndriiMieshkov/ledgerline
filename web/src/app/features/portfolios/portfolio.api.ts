@@ -6,9 +6,11 @@ import { listInstruments } from '../../core/api/generated/fn/instruments/list-in
 import { cancelOrder } from '../../core/api/generated/fn/orders/cancel-order';
 import { placeOrder } from '../../core/api/generated/fn/orders/place-order';
 import { getPortfolio } from '../../core/api/generated/fn/portfolios/get-portfolio';
+import { getValueHistory } from '../../core/api/generated/fn/portfolios/get-value-history';
 import { listOrders } from '../../core/api/generated/fn/portfolios/list-orders';
 import { listPortfolios } from '../../core/api/generated/fn/portfolios/list-portfolios';
-import { PlaceOrderRequest } from '../../core/api/generated/models';
+import { PlaceOrderRequest, ValueRange } from '../../core/api/generated/models';
+import { ValueHistory } from './charts/value-series';
 import {
   InstrumentView,
   OrderView,
@@ -18,6 +20,7 @@ import {
   toOrderView,
   toPortfolioDetail,
   toPortfolioSummary,
+  toValueHistory,
 } from './portfolio.adapter';
 
 export type OrderRequest = PlaceOrderRequest;
@@ -37,6 +40,12 @@ export class PortfolioApi {
 
   get(portfolioId: string): Observable<PortfolioDetail> {
     return getPortfolio(this.http, this.config.rootUrl, { portfolioId }).pipe(map((r) => toPortfolioDetail(r.body)));
+  }
+
+  valueHistory(portfolioId: string, range: ValueRange): Observable<ValueHistory> {
+    return getValueHistory(this.http, this.config.rootUrl, { portfolioId, range }).pipe(
+      map((r) => toValueHistory(r.body)),
+    );
   }
 
   orders(portfolioId: string): Observable<OrderView[]> {
