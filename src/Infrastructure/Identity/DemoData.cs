@@ -1,6 +1,4 @@
 using Ledgerline.Application.Abstractions;
-using Ledgerline.Domain.Common;
-using Ledgerline.Domain.Portfolios;
 using Ledgerline.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +24,16 @@ public static class DemoData
 {
     public const string Domain = "demo.ledgerline.dev";
 
+    private static readonly DemoPortfolio.Purchase[] TraderPurchases =
+    [
+        new("MSFT", 55, DaysAgo: 6.8), new("AAPL", 75, DaysAgo: 6.1), new("NVDA", 120, DaysAgo: 4.3), new("JPM", 30, DaysAgo: 1.9),
+    ];
+
+    private static readonly DemoPortfolio.Purchase[] ViewerPurchases =
+    [
+        new("BRK.B", 60, DaysAgo: 6.7), new("GOOGL", 90, DaysAgo: 5.2), new("AMZN", 55, DaysAgo: 3.4),
+    ];
+
     /// <summary>Creates one user per role and their portfolios. Safe to run on every start.</summary>
     public static async Task SeedDemoDataAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
@@ -48,13 +56,14 @@ public static class DemoData
             "EXEC sp_getapplock @Resource = N'ledgerline-demo-seed', @LockMode = N'Exclusive', @LockOwner = N'Transaction'",
             cancellationToken);
 
+        var instruments = await db.Instruments.AsNoTracking().ToListAsync(cancellationToken);
         foreach (var role in Roles.All)
         {
             var user = await EnsureUserAsync(users, $"{role}@{Domain}", options.Password, role);
             if (role != Roles.Admin && !await db.Portfolios.AnyAsync(p => p.OwnerId == user.Id, cancellationToken))
             {
-                db.Portfolios.Add(Portfolio.Open(user.Id, role == Roles.Trader ? "Growth" : "Long-term",
-                    Money.Of(100_000m, Currency.Usd), Money.Of(50_000m, Currency.Usd), now));
+                var (name, purchases, seed) = role == Roles.Trader ? ("Growth", TraderPurchases, 1) : ("Long-term", ViewerPurchases, 2);
+                DemoPortfolio.Add(db, user.Id, name, purchases, instruments, seed, now);
             }
         }
 

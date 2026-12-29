@@ -4,6 +4,7 @@ using System.Text.Json;
 using Ledgerline.Application.Abstractions;
 using Ledgerline.Infrastructure.Identity;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -28,6 +29,24 @@ public sealed class DemoDataTests(ApiFactory api)
             var body = await login.Content.ReadFromJsonAsync<JsonElement>(Ct);
             Assert.Equal([role], body.GetProperty("user").GetProperty("roles").EnumerateArray().Select(r => r.GetString()));
         }
+    }
+
+    [Fact]
+    public async Task Demo_portfolios_hold_shares_and_a_week_of_values_that_meets_the_present()
+    {
+        using var development = api.With(b => b.UseEnvironment("Development"));
+        _ = development.Server;
+        var ownerId = await api.QueryAsync(db => db.Users.Where(u => u.Email == "trader@demo.ledgerline.dev").Select(u => u.Id).SingleAsync(Ct));
+
+        var portfolio = await api.QueryAsync(db => db.Portfolios.AsNoTracking().SingleAsync(p => p.OwnerId == ownerId, Ct));
+        var values = await api.QueryAsync(db => db.ValueSnapshots.AsNoTracking()
+            .Where(s => s.PortfolioId == portfolio.Id).OrderBy(s => s.TakenAt).ToListAsync(Ct));
+
+        Assert.Equal(4, portfolio.Positions.Count);
+        Assert.InRange(values[^1].TakenAt - values[0].TakenAt, TimeSpan.FromDays(6.9), TimeSpan.FromDays(7));
+        var prices = await api.QueryAsync(async db => (await db.Instruments.AsNoTracking().ToListAsync(Ct)).ToDictionary(i => i.Symbol, i => i.ReferencePrice));
+        var now = portfolio.TotalValue(prices).Amount;
+        Assert.InRange(values[^1].Value.Amount, now * 0.99m, now * 1.01m);
     }
 
     [Fact]
