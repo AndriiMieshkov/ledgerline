@@ -36,8 +36,12 @@ public static class DependencyInjection
         services.AddCommand<FillRestingOrderCommand, bool, FillRestingOrderHandler>();
         services.AddCommand<TriggerPriceAlertsCommand, int, TriggerPriceAlertsHandler>();
 
+        // Sent by the value recorder; no endpoint exposes it either.
+        services.AddCommand<RecordPortfolioValuesCommand, int, RecordPortfolioValuesHandler>();
+
         services.AddQuery<ListPortfoliosQuery, IReadOnlyList<PortfolioDto>, ListPortfoliosHandler>();
         services.AddQuery<GetPortfolioQuery, PortfolioDto, GetPortfolioHandler>();
+        services.AddQuery<GetValueHistoryQuery, ValueHistoryDto, GetValueHistoryHandler>();
         services.AddQuery<GetOrderQuery, OrderDto, GetOrderHandler>();
         services.AddQuery<ListOrdersQuery, PagedList<OrderDto>, ListOrdersHandler>();
         services.AddQuery<ListInstrumentsQuery, IReadOnlyList<InstrumentDto>, ListInstrumentsHandler>();

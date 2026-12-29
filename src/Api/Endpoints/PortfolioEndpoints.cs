@@ -28,6 +28,15 @@ internal static class PortfolioEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        portfolios.MapGet("/{portfolioId:guid}/value-history", GetValueHistoryAsync)
+            .WithName("GetValueHistory")
+            .WithSummary("What the portfolio was worth over the last hour, day (default) or week, oldest first.")
+            .Produces<ValueHistoryDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         portfolios.MapGet("/{portfolioId:guid}/orders", ListOrdersAsync)
             .WithName("ListOrders")
             .WithSummary("Orders of a portfolio, newest first.")
@@ -51,6 +60,16 @@ internal static class PortfolioEndpoints
         Guid portfolioId, IQueryHandler<GetPortfolioQuery, PortfolioDto> handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(new GetPortfolioQuery(portfolioId), cancellationToken);
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error!.ToProblem();
+    }
+
+    private static async Task<IResult> GetValueHistoryAsync(
+        Guid portfolioId,
+        ValueRange? range,
+        IQueryHandler<GetValueHistoryQuery, ValueHistoryDto> handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new GetValueHistoryQuery(portfolioId, range ?? ValueRange.Day), cancellationToken);
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error!.ToProblem();
     }
 

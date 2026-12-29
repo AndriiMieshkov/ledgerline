@@ -84,6 +84,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Cors:AllowedOrigins:0", AllowedOrigin);
         // Prices stand still for the shared server; PriceSimulatorTests has its own server and database.
         builder.UseSetting("PriceSimulator:Enabled", "false");
+        builder.UseSetting("ValueRecorder:Enabled", "false");
         // Generous limits for the shared server; rate limiting has its own server in RateLimitTests.
         builder.UseSetting("RateLimits:Default:Burst", "10000");
         builder.UseSetting("RateLimits:Login:PermitLimit", "10000");

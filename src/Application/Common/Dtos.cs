@@ -63,6 +63,12 @@ public sealed record PortfolioDto(
     }
 }
 
+/// <summary>What a portfolio was worth at one moment, in the portfolio's currency.</summary>
+public sealed record ValuePointDto(DateTimeOffset At, decimal Value);
+
+/// <summary>Portfolio values since <c>from</c>, oldest first and at most one per <c>stepMinutes</c>.</summary>
+public sealed record ValueHistoryDto(ValueRange Range, DateTimeOffset From, int StepMinutes, IReadOnlyList<ValuePointDto> Points);
+
 /// <summary>An order as clients see it. <see cref="Version"/> must be sent back to change the order.</summary>
 public sealed record OrderDto(
     Guid Id,

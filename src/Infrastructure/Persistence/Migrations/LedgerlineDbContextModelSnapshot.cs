@@ -491,6 +491,40 @@ namespace Ledgerline.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Ledgerline.Domain.Portfolios.ValueSnapshot", b =>
+                {
+                    b.Property<Guid>("PortfolioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("TakenAt")
+                        .HasPrecision(0)
+                        .HasColumnType("datetimeoffset(0)");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Value", "Ledgerline.Domain.Portfolios.ValueSnapshot.Value#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 4)
+                                .HasColumnType("decimal(18,4)")
+                                .HasColumnName("ValueAmount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .IsUnicode(false)
+                                .HasColumnType("char(3)")
+                                .HasColumnName("ValueCurrency")
+                                .IsFixedLength();
+                        });
+
+                    b.HasKey("PortfolioId", "TakenAt");
+
+                    b.HasIndex("TakenAt");
+
+                    b.ToTable("ValueSnapshots", (string)null);
+                });
+
             modelBuilder.Entity("Ledgerline.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -828,6 +862,15 @@ namespace Ledgerline.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("Ledgerline.Domain.Portfolios.Portfolio", null)
                         .WithMany("Positions")
+                        .HasForeignKey("PortfolioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ledgerline.Domain.Portfolios.ValueSnapshot", b =>
+                {
+                    b.HasOne("Ledgerline.Domain.Portfolios.Portfolio", null)
+                        .WithMany()
                         .HasForeignKey("PortfolioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
