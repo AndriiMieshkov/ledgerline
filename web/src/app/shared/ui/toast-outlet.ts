@@ -1,15 +1,22 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Icon } from './icon';
 import { ToastService } from '../../core/ui/toast.service';
 
 @Component({
   selector: 'app-toast-outlet',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="toasts" aria-live="polite" role="status">
       @for (toast of toastService.toasts(); track toast.id) {
         <div class="toast" [class]="toast.kind">
+          @if (toast.kind !== 'info') {
+            <app-icon class="kind" [name]="toast.kind === 'success' ? 'check' : 'warning'" />
+          }
           <span class="message">{{ toast.message }}</span>
-          <button type="button" aria-label="Dismiss" (click)="toastService.dismiss(toast.id)">×</button>
+          <button type="button" aria-label="Dismiss" (click)="toastService.dismiss(toast.id)">
+            <app-icon name="close" />
+          </button>
         </div>
       }
     </div>
@@ -49,9 +56,18 @@ import { ToastService } from '../../core/ui/toast.service';
       padding: 0 var(--space-1);
       border: 0;
       background: none;
-      font-size: var(--text-lg);
-      line-height: 1.35;
+      line-height: 1;
       color: inherit;
+    }
+    .kind,
+    .toast button {
+      margin-top: 0.25rem;
+    }
+    .success .kind {
+      color: var(--success);
+    }
+    .error .kind {
+      color: var(--danger);
     }
   `,
 })
