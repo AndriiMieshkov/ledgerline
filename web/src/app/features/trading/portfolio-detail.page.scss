@@ -3,6 +3,12 @@
   font-size: var(--text-sm);
 }
 
+.back a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .title {
   display: flex;
   align-items: center;

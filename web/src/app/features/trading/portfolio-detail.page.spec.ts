@@ -8,7 +8,7 @@ import { ApiError } from '../../core/http/api-error';
 import { ConnectionStatus } from '../../core/market/price.model';
 import { PriceStore } from '../../core/market/price.store';
 import { ToastService } from '../../core/ui/toast.service';
-import { OrderView, PortfolioDetail } from '../portfolios/portfolio.adapter';
+import { OrderPage, OrderView, PortfolioDetail } from '../portfolios/portfolio.adapter';
 import { PortfolioApi } from '../portfolios/portfolio.api';
 import { PortfolioDetailPage } from './portfolio-detail.page';
 
@@ -19,7 +19,6 @@ const portfolio: PortfolioDetail = {
   cash: 95_800,
   availableCash: 91_800,
   reservedCash: 4_000,
-  positionCount: 1,
   maxPositionValue: 25_000,
   positions: [
     { symbol: 'MSFT', quantity: 10, reservedQuantity: 0, availableQuantity: 10, averageCost: 420, marketPrice: 420 },
@@ -39,6 +38,13 @@ const open: OrderView = {
   version: 'AAAAAAAAB9E=',
   isOpen: true,
 };
+
+const pageOf = (items: OrderView[], page = 1, total = items.length): OrderPage => ({
+  items,
+  page,
+  pageSize: 10,
+  total,
+});
 
 describe('PortfolioDetailPage', () => {
   let fixture: ComponentFixture<PortfolioDetailPage>;
@@ -61,7 +67,9 @@ describe('PortfolioDetailPage', () => {
     live = fakeStore();
     api = {
       get: vi.fn().mockReturnValue(of(portfolio)),
-      orders: vi.fn().mockReturnValue(of([open])),
+      orders: vi.fn().mockReturnValue(of(pageOf([open]))),
+      openOrders: vi.fn().mockReturnValue(of(pageOf([open]))),
+      order: vi.fn(),
       instruments: vi.fn().mockReturnValue(of([])),
       cancelOrder: vi.fn(),
       valueHistory: vi.fn().mockReturnValue(of({ range: 'Day', stepMs: 600_000, points: [] })),
@@ -144,7 +152,9 @@ describe('PortfolioDetailPage', () => {
 
   it('refreshes orders, cash and positions when a tick fills an open order, and says so', async () => {
     await render(['trader']);
-    api['orders'].mockReturnValue(of([filled]));
+    api['orders'].mockReturnValue(of(pageOf([filled])));
+    api['openOrders'].mockReturnValue(of(pageOf([])));
+    api['order'].mockReturnValue(of(filled));
     api['get'].mockReturnValue(of({ ...portfolio, reservedCash: 0 }));
     await tick('MSFT', 399);
 
@@ -153,6 +163,75 @@ describe('PortfolioDetailPage', () => {
 
     await tick('MSFT', 398);
     expect(api['orders']).toHaveBeenCalledTimes(2);
+  });
+
+  const choose = async (filter: string) => {
+    root().querySelector<HTMLInputElement>(`app-order-history input[value="${filter}"]`)!.click();
+    await fixture.whenStable();
+  };
+  const paging = (label: string) =>
+    [...root().querySelectorAll<HTMLButtonElement>('app-order-history nav button')].find(
+      (b) => b.textContent?.trim() === label,
+    )!;
+
+  it('notices a fill of an open order that the history does not show', async () => {
+    await render(['trader']);
+    api['orders'].mockReturnValue(of(pageOf([])));
+    await choose('Cancelled');
+    api['openOrders'].mockReturnValue(of(pageOf([])));
+    api['order'].mockReturnValue(of(filled));
+    await tick('MSFT', 399);
+
+    expect(api['order']).toHaveBeenCalledWith('o-1');
+    expect(toasts()).toEqual(['Buy 10 MSFT filled.']);
+  });
+
+  it('does not call an order filled that was cancelled in another tab', async () => {
+    await render(['trader']);
+    api['openOrders'].mockReturnValue(of(pageOf([])));
+    api['order'].mockReturnValue(of({ ...open, status: 'Cancelled', isOpen: false }));
+    await tick('MSFT', 399);
+
+    expect(api['order']).toHaveBeenCalledTimes(1);
+    expect(toasts()).toEqual([]);
+  });
+
+  it('pages through the API and starts at the first page of another filter', async () => {
+    await render(['viewer']);
+    api['orders'].mockImplementation((_: string, filter: string, page: number) =>
+      of(pageOf([{ ...open, id: `${filter}-${page}` }], page, 12)),
+    );
+    await choose('Open');
+    paging('Older').click();
+    await fixture.whenStable();
+    expect(api['orders']).toHaveBeenLastCalledWith('p-1', 'Open', 2);
+    expect(root().querySelector('[data-order-id="Open-2"]')).not.toBeNull();
+
+    await choose('Filled');
+    expect(api['orders']).toHaveBeenLastCalledWith('p-1', 'Filled', 1);
+  });
+
+  it('keeps the old page on screen while the next one loads', async () => {
+    await render(['viewer']);
+    api['orders'].mockReturnValue(new Subject());
+    root().querySelector<HTMLInputElement>('app-order-history input[value="Filled"]')!.click();
+    TestBed.tick();
+
+    expect(root().querySelector('[data-order-id="o-1"]')).not.toBeNull();
+    expect(root().querySelector('[aria-label="Order history"]')?.getAttribute('aria-busy')).toBe('true');
+  });
+
+  it('steps back when the last page has emptied out', async () => {
+    await render(['viewer']);
+    api['orders'].mockImplementation((_: string, __: string, page: number) =>
+      of(page > 1 ? pageOf([], page, 10) : pageOf([open], 1, 12)),
+    );
+    await choose('Open');
+    paging('Older').click();
+    await fixture.whenStable();
+
+    expect(api['orders']).toHaveBeenLastCalledWith('p-1', 'Open', 1);
+    expect(root().querySelector('[data-order-id="o-1"]')).not.toBeNull();
   });
 
   it('keeps the page and the ticket input when a background refresh fails', async () => {
@@ -172,14 +251,16 @@ describe('PortfolioDetailPage', () => {
 
   it('ignores a background refresh that a newer reload has overtaken', async () => {
     await render(['trader']);
-    const slow = new Subject<OrderView[]>();
-    api['orders'].mockReturnValueOnce(slow).mockReturnValue(of([{ ...open, status: 'Cancelled', isOpen: false }]));
+    const slow = new Subject<OrderPage>();
+    api['orders']
+      .mockReturnValueOnce(slow)
+      .mockReturnValue(of(pageOf([{ ...open, status: 'Cancelled', isOpen: false }])));
     api['cancelOrder'].mockReturnValue(of(open));
     await tick('MSFT', 399);
 
     root().querySelector<HTMLButtonElement>('[data-order-id="o-1"] button')!.click();
     await fixture.whenStable();
-    slow.next([open]);
+    slow.next(pageOf([open]));
     slow.complete();
     await fixture.whenStable();
 

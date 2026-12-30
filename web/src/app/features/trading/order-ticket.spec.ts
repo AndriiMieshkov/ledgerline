@@ -73,7 +73,14 @@ describe('OrderTicket', () => {
 
     expect(placeOrder).toHaveBeenCalledTimes(1);
     const [request, key] = placeOrder.mock.calls[0];
-    expect(request).toEqual({ portfolioId: 'p-1', symbol: 'MSFT', side: 'Buy', type: 'Market', quantity: 2, limitPrice: null });
+    expect(request).toEqual({
+      portfolioId: 'p-1',
+      symbol: 'MSFT',
+      side: 'Buy',
+      type: 'Market',
+      quantity: 2,
+      limitPrice: null,
+    });
     expect(key).toMatch(/^[0-9a-f-]{36}$/);
     expect(placed).toHaveBeenCalledWith(filled);
   });
@@ -106,7 +113,9 @@ describe('OrderTicket', () => {
 
   it('checks a sell against the shares that are not already reserved', async () => {
     await set('#ticket-symbol', 'MSFT');
-    await set('#ticket-side', 'Sell');
+    root().querySelector<HTMLInputElement>('input[value=Sell]')!.click();
+    await fixture.whenStable();
+    expect(button().textContent).toContain('Place sell order');
     await set('#ticket-quantity', '9');
 
     await submit();
@@ -117,7 +126,9 @@ describe('OrderTicket', () => {
 
   it('puts server field errors on the matching fields', async () => {
     placeOrder.mockReturnValue(
-      throwError(() => new ApiError(400, 'validation_failed', 'Validation failed.', { quantity: ['Too many shares.'] })),
+      throwError(
+        () => new ApiError(400, 'validation_failed', 'Validation failed.', { quantity: ['Too many shares.'] }),
+      ),
     );
     await set('#ticket-symbol', 'MSFT');
     await set('#ticket-quantity', '2');

@@ -1,18 +1,10 @@
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import {
-  applyWhen,
-  form,
-  FormField,
-  FormRoot,
-  min,
-  required,
-  validate,
-  ValidationError,
-} from '@angular/forms/signals';
+import { applyWhen, form, FormField, FormRoot, min, required, validate, ValidationError } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../core/http/api-error';
 import { ToastService } from '../../core/ui/toast.service';
+import { Icon } from '../../shared/ui/icon';
 import { InstrumentView, OrderSide, OrderType, OrderView, PositionView } from '../portfolios/portfolio.adapter';
 import { PortfolioApi } from '../portfolios/portfolio.api';
 import { IdempotencyKey } from './idempotency-key';
@@ -36,7 +28,7 @@ type TicketField = (typeof TICKET_FIELDS)[number];
  */
 @Component({
   selector: 'app-order-ticket',
-  imports: [CurrencyPipe, FormField, FormRoot],
+  imports: [CurrencyPipe, FormField, FormRoot, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './order-ticket.html',
   styleUrl: './order-ticket.scss',
@@ -59,9 +51,16 @@ export class OrderTicket {
   /** Created when the ticket opens; see {@link IdempotencyKey} for when it changes. */
   private readonly key = new IdempotencyKey();
 
+  protected readonly sides: readonly OrderSide[] = ['Buy', 'Sell'];
   protected readonly failure = signal<string | null>(null);
 
-  private readonly model = signal<TicketModel>({ symbol: '', side: 'Buy', type: 'Market', quantity: 1, limitPrice: null });
+  private readonly model = signal<TicketModel>({
+    symbol: '',
+    side: 'Buy',
+    type: 'Market',
+    quantity: 1,
+    limitPrice: null,
+  });
 
   protected readonly instrument = computed(() => this.instruments().find((i) => i.symbol === this.model().symbol));
 
@@ -110,7 +109,10 @@ export class OrderTicket {
         if (valueOf(path.side) === 'Sell') {
           const held = this.heldAvailable();
           return quantity > held
-            ? { kind: 'holdings', message: held ? `You can sell at most ${held}.` : 'You hold none of this instrument.' }
+            ? {
+                kind: 'holdings',
+                message: held ? `You can sell at most ${held}.` : 'You hold none of this instrument.',
+              }
             : undefined;
         }
 
@@ -132,7 +134,14 @@ export class OrderTicket {
   private async submit(): Promise<ValidationError.WithOptionalFieldTree[] | undefined> {
     this.failure.set(null);
     const { symbol, side, type, quantity, limitPrice } = this.model();
-    const request = { portfolioId: this.portfolioId(), symbol, side, type, quantity, limitPrice: type === 'Limit' ? limitPrice : null };
+    const request = {
+      portfolioId: this.portfolioId(),
+      symbol,
+      side,
+      type,
+      quantity,
+      limitPrice: type === 'Limit' ? limitPrice : null,
+    };
 
     try {
       const order = await firstValueFrom(this.api.placeOrder(request, this.key.current));
@@ -172,7 +181,9 @@ export class OrderTicket {
     }
 
     const onFields = Object.entries(error.fieldErrors)
-      .filter((entry): entry is [TicketField, readonly string[]] => (TICKET_FIELDS as readonly string[]).includes(entry[0]))
+      .filter((entry): entry is [TicketField, readonly string[]] =>
+        (TICKET_FIELDS as readonly string[]).includes(entry[0]),
+      )
       .flatMap(([field, messages]) =>
         messages.map((message) => ({ kind: 'server', message, fieldTree: this.ticket[field] })),
       );

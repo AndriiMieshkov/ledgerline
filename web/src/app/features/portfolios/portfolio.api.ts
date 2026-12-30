@@ -3,30 +3,41 @@ import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { ApiConfiguration } from '../../core/api/generated/api-configuration';
 import { listInstruments } from '../../core/api/generated/fn/instruments/list-instruments';
+import { getOrder } from '../../core/api/generated/fn/orders/get-order';
 import { cancelOrder } from '../../core/api/generated/fn/orders/cancel-order';
 import { placeOrder } from '../../core/api/generated/fn/orders/place-order';
 import { getPortfolio } from '../../core/api/generated/fn/portfolios/get-portfolio';
 import { getValueHistory } from '../../core/api/generated/fn/portfolios/get-value-history';
 import { listOrders } from '../../core/api/generated/fn/portfolios/list-orders';
 import { listPortfolios } from '../../core/api/generated/fn/portfolios/list-portfolios';
-import { PlaceOrderRequest, ValueRange } from '../../core/api/generated/models';
+import { OrderStatus, PlaceOrderRequest, ValueRange } from '../../core/api/generated/models';
 import { ValueHistory } from './charts/value-series';
 import {
   InstrumentView,
   OrderView,
+  OrderFilter,
+  OrderPage,
   PortfolioDetail,
-  PortfolioSummary,
   toInstrumentView,
+  toOrderPage,
   toOrderView,
   toPortfolioDetail,
-  toPortfolioSummary,
   toValueHistory,
 } from './portfolio.adapter';
 
 export type OrderRequest = PlaceOrderRequest;
 
-/** How many recent orders the history shows. */
-export const ORDER_HISTORY_SIZE = 50;
+export const ORDER_PAGE_SIZE = 10;
+
+/** The server's largest page. */
+const MAX_PAGE_SIZE = 100;
+
+const FILTER_STATUS: Readonly<Record<OrderFilter, OrderStatus | undefined>> = {
+  All: undefined,
+  Open: 'Accepted',
+  Filled: 'Filled',
+  Cancelled: 'Cancelled',
+};
 
 /** Facade over the generated portfolio, order and instrument clients; returns view models, never DTOs. */
 @Injectable({ providedIn: 'root' })
@@ -34,8 +45,8 @@ export class PortfolioApi {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ApiConfiguration);
 
-  list(): Observable<PortfolioSummary[]> {
-    return listPortfolios(this.http, this.config.rootUrl).pipe(map((r) => r.body.map(toPortfolioSummary)));
+  list(): Observable<PortfolioDetail[]> {
+    return listPortfolios(this.http, this.config.rootUrl).pipe(map((r) => r.body.map(toPortfolioDetail)));
   }
 
   get(portfolioId: string): Observable<PortfolioDetail> {
@@ -48,10 +59,24 @@ export class PortfolioApi {
     );
   }
 
-  orders(portfolioId: string): Observable<OrderView[]> {
-    return listOrders(this.http, this.config.rootUrl, { portfolioId, pageSize: ORDER_HISTORY_SIZE }).pipe(
-      map((r) => r.body.items.map(toOrderView)),
+  /** One page of the order history, newest first. */
+  orders(portfolioId: string, filter: OrderFilter, page: number): Observable<OrderPage> {
+    const status = FILTER_STATUS[filter];
+    return listOrders(this.http, this.config.rootUrl, { portfolioId, status, page, pageSize: ORDER_PAGE_SIZE }).pipe(
+      map((r) => toOrderPage(r.body)),
     );
+  }
+
+  /** The orders a price can still fill, whatever page of the history is on screen. */
+  openOrders(portfolioId: string): Observable<OrderPage> {
+    const status = FILTER_STATUS.Open;
+    return listOrders(this.http, this.config.rootUrl, { portfolioId, status, pageSize: MAX_PAGE_SIZE }).pipe(
+      map((r) => toOrderPage(r.body)),
+    );
+  }
+
+  order(orderId: string): Observable<OrderView> {
+    return getOrder(this.http, this.config.rootUrl, { orderId }).pipe(map((r) => toOrderView(r.body)));
   }
 
   instruments(): Observable<InstrumentView[]> {

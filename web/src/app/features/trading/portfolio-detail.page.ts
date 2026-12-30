@@ -6,33 +6,41 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
-  WritableSignal,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, defer, EMPTY, exhaustMap, firstValueFrom, forkJoin, Observable, of, Subject, tap } from 'rxjs';
+import { catchError, EMPTY, exhaustMap, firstValueFrom, forkJoin, Observable, of, Subject, switchMap, tap } from 'rxjs';
 import { SessionStore } from '../../core/auth/session.store';
 import { describe } from '../../core/errors/global-error-handler';
 import { ApiError } from '../../core/http/api-error';
 import { PriceStore } from '../../core/market/price.store';
 import { onReconnect, TickWatch } from '../../core/market/tick-watch';
 import { ToastService } from '../../core/ui/toast.service';
+import { Icon } from '../../shared/ui/icon';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { LoadingState } from '../../shared/ui/loading-state';
 import { withLivePrices } from '../portfolios/live-prices';
-import { OrderView } from '../portfolios/portfolio.adapter';
+import { OrderFilter, OrderPage, OrderView } from '../portfolios/portfolio.adapter';
 import { PortfolioApi } from '../portfolios/portfolio.api';
 import { PortfolioDashboard } from '../portfolios/portfolio-dashboard';
 import { PositionsTable } from '../portfolios/positions-table';
 import { totalPositions, valuePosition } from '../portfolios/positions';
+import { timed } from '../portfolios/timed';
 import { dueOrders } from './marketable';
 import { OrderHistory } from './order-history';
 import { OrderTicket } from './order-ticket';
 
+interface OrderQuery {
+  readonly portfolioId: string;
+  readonly filter: OrderFilter;
+  readonly page: number;
+}
+
 /**
- * Smart component for one portfolio: loads the portfolio, its orders and (for traders) the
+ * Smart component for one portfolio: loads the portfolio, a page of its orders and (for traders) the
  * instruments, and reloads them after every change. Streamed prices update the page in place; the
  * portfolio and orders are fetched again only when a tick filled an order. The ticket only exists for traders; the API
  * enforces the same rule.
@@ -43,6 +51,7 @@ import { OrderTicket } from './order-ticket';
     CurrencyPipe,
     RouterLink,
     EmptyState,
+    Icon,
     LoadingState,
     OrderHistory,
     OrderTicket,
@@ -72,17 +81,47 @@ export class PortfolioDetailPage {
 
   protected readonly portfolio = rxResource({
     params: () => this.portfolioId(),
-    stream: ({ params }) => this.timed(this.api.get(params), this.portfolioRequestedAt),
+    stream: ({ params }) => timed(this.api.get(params), this.portfolioRequestedAt),
   });
 
+  /** Which orders the history shows; another portfolio starts over. */
+  protected readonly orderQuery = linkedSignal<OrderQuery>(() => ({
+    portfolioId: this.portfolioId(),
+    filter: 'All',
+    page: 1,
+  }));
+
   protected readonly orders = rxResource({
-    params: () => this.portfolioId(),
-    stream: ({ params }) => this.api.orders(params),
+    params: () => this.orderQuery(),
+    stream: ({ params }) => this.api.orders(params.portfolioId, params.filter, params.page),
   });
+
+  /** The page on screen: while the next one loads, the previous one stays. */
+  protected readonly shownOrders = linkedSignal<
+    { portfolioId: string; page: OrderPage | null },
+    { portfolioId: string; page: OrderPage | null }
+  >({
+    source: () => ({
+      portfolioId: this.portfolioId(),
+      page: this.orders.hasValue() ? this.orders.value() : null,
+    }),
+    computation: ({ portfolioId, page }, previous) => ({
+      portfolioId,
+      page: page ?? (previous?.value.portfolioId === portfolioId ? previous.value.page : null),
+    }),
+  });
+
+  /** Separate from the history, because a tick can fill an order that is not on screen. */
+  protected readonly openOrders = rxResource({
+    params: () => this.portfolioId(),
+    stream: ({ params }) => this.api.openOrders(params),
+  });
+
+  protected readonly openCount = computed(() => (this.openOrders.hasValue() ? this.openOrders.value().total : 0));
 
   protected readonly instruments = rxResource({
     params: () => this.canTrade(),
-    stream: ({ params }) => (params ? this.timed(this.api.instruments(), this.instrumentsRequestedAt) : of([])),
+    stream: ({ params }) => (params ? timed(this.api.instruments(), this.instrumentsRequestedAt) : of([])),
   });
 
   protected readonly livePositions = withLivePrices(
@@ -119,9 +158,17 @@ export class PortfolioDetailPage {
       .subscribe();
 
     effect(() => {
-      const orders = this.orders.hasValue() ? this.orders.value() : [];
+      const orders = this.openOrders.hasValue() ? this.openOrders.value().items : [];
       if (this.fills.shouldAsk(dueOrders(orders, this.live.prices()), this.live.receivedAt())) {
         untracked(() => this.refreshes.next());
+      }
+    });
+
+    // The last page can empty out, for example when its only open order was cancelled.
+    effect(() => {
+      const page = this.orders.hasValue() ? this.orders.value() : null;
+      if (page && page.items.length === 0 && page.page > 1) {
+        untracked(() => this.showPage(Math.max(1, Math.ceil(page.total / page.pageSize))));
       }
     });
 
@@ -134,6 +181,15 @@ export class PortfolioDetailPage {
     this.stale.set(false);
     this.portfolio.reload();
     this.orders.reload();
+    this.openOrders.reload();
+  }
+
+  protected showFilter(filter: OrderFilter): void {
+    this.orderQuery.update((query) => ({ ...query, filter, page: 1 }));
+  }
+
+  protected showPage(page: number): void {
+    this.orderQuery.update((query) => ({ ...query, page }));
   }
 
   protected openTicket(): void {
@@ -141,6 +197,7 @@ export class PortfolioDetailPage {
   }
 
   protected onPlaced(): void {
+    this.showFilter('All'); // The new order is first there, whatever was on screen.
     this.reload();
   }
 
@@ -173,36 +230,44 @@ export class PortfolioDetailPage {
     const portfolioId = this.portfolioId();
     const reloads = this.reloads;
     const requestedAt = Date.now();
-    return forkJoin([this.api.get(portfolioId), this.api.orders(portfolioId)]).pipe(
-      tap(([portfolio, orders]) => {
+    const query = this.orderQuery();
+    return forkJoin([
+      this.api.get(portfolioId),
+      this.api.openOrders(portfolioId),
+      this.api.orders(portfolioId, query.filter, query.page),
+    ]).pipe(
+      switchMap(([portfolio, open, orders]) => {
         if (portfolioId !== this.portfolioId() || reloads !== this.reloads) {
-          return;
+          return EMPTY;
         }
 
-        this.announceFills(this.orders.hasValue() ? this.orders.value() : [], orders);
+        const before = this.openOrders.hasValue() ? this.openOrders.value().items : [];
         this.portfolioRequestedAt.set(requestedAt);
         this.portfolio.set(portfolio);
-        this.orders.set(orders);
+        this.openOrders.set(open);
+        if (query === this.orderQuery()) {
+          this.orders.set(orders);
+        }
+
         this.stale.set(false);
+        return this.announceFills(before.filter((order) => !open.items.some(({ id }) => id === order.id)));
       }),
       catchError(() => EMPTY),
     );
   }
 
-  private announceFills(before: readonly OrderView[], after: readonly OrderView[]): void {
-    const open = new Set(before.filter((order) => order.isOpen).map((order) => order.id));
-    for (const order of after) {
-      if (open.has(order.id) && order.status === 'Filled') {
-        this.toasts.success(`${order.side} ${order.quantity} ${order.symbol} filled.`);
-      }
+  /** Orders that stopped being open: filled by a tick, or cancelled in another tab. Only the server knows which. */
+  private announceFills(closed: readonly OrderView[]): Observable<unknown> {
+    if (closed.length === 0) {
+      return EMPTY;
     }
-  }
 
-  /** Records when the request behind a value was sent, once the value is here. */
-  private timed<T>(source: Observable<T>, requestedAt: WritableSignal<number>): Observable<T> {
-    return defer(() => {
-      const sentAt = Date.now();
-      return source.pipe(tap(() => requestedAt.set(sentAt)));
-    });
+    return forkJoin(closed.map((order) => this.api.order(order.id))).pipe(
+      tap((orders) =>
+        orders
+          .filter((order) => order.status === 'Filled')
+          .forEach((order) => this.toasts.success(`${order.side} ${order.quantity} ${order.symbol} filled.`)),
+      ),
+    );
   }
 }
