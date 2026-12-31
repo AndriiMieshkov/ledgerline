@@ -194,6 +194,24 @@ Orders carry a `version` (the SQL Server `rowversion`, base64). Cancelling requi
 client last read; a different stored version returns 409. Portfolios and positions have their own
 row versions, so two requests that change the same cash or shares cannot both win.
 
+## Languages
+
+`web/src/app/core/i18n` holds every text of the app in English and Polish. The English dictionary is
+the contract: the Polish one is typed as `Messages`, so a missing text does not compile. Texts with
+values are functions, because word order and grammar differ.
+
+`I18n` starts in the browser's first supported language, keeps the user's choice in memory and sets
+`lang` on the page. Components read `t()`, a signal, so a switch changes the screen in place: an open
+form keeps its input, and errors already shown change with it. `Formats` writes money, numbers and
+dates with `Intl` for the same reason; Angular's pipes fix their locale at start-up.
+
+The API stays in English. Each error has a stable `code` (see [Errors](#errors)), and the Polish
+dictionary maps codes to texts. An unknown code gets a general message, never an English one.
+
+`web/e2e/language.spec.ts` walks the pages in Polish and fails when an English text from the
+dictionary is on screen. Text typed straight into a template that matches no dictionary entry is not
+caught, so new text always goes into the dictionaries.
+
 ## Web styling
 
 Design tokens (colour, spacing, type and radius) are CSS custom properties in `web/src/styles.scss`,

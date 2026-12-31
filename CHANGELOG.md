@@ -15,6 +15,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   Portfolios page lists every instrument with its live price.
 - The order history can be filtered by state, is grouped by day and loads page by page.
 - Demo portfolios start with holdings, orders in every state and a week of simulated history.
+- Polish and English. The app starts in the browser's language and a button in the header switches it
+  in place: texts, figures, dates, page titles and error messages.
 - Light and dark themes. The app follows the system theme until the user switches it in the header.
 
 ### Changed
