@@ -1,9 +1,9 @@
 <form class="panel" [formRoot]="loginForm" novalidate>
-  <h1>Sign in</h1>
-  <p class="intro">Practise trading with paper money.</p>
+  <h1>{{ t().signIn.title }}</h1>
+  <p class="intro">{{ t().signIn.intro }}</p>
 
   <div class="field">
-    <label for="email">Email</label>
+    <label for="email">{{ t().signIn.email }}</label>
     <input id="email" type="email" autocomplete="username" [formField]="loginForm.email" />
     @if (loginForm.email().touched() && loginForm.email().invalid()) {
       <p class="field-error">{{ loginForm.email().errors()[0]?.message }}</p>
@@ -11,7 +11,7 @@
   </div>
 
   <div class="field">
-    <label for="password">Password</label>
+    <label for="password">{{ t().signIn.password }}</label>
     <input id="password" type="password" autocomplete="current-password" [formField]="loginForm.password" />
     @if (loginForm.password().touched() && loginForm.password().invalid()) {
       <p class="field-error">{{ loginForm.password().errors()[0]?.message }}</p>
@@ -19,10 +19,10 @@
   </div>
 
   @if (failure(); as message) {
-    <p class="form-error" role="alert">{{ message }}</p>
+    <p class="form-error" role="alert">{{ message(t()) }}</p>
   }
 
   <button type="submit" class="primary" [disabled]="loginForm().submitting()">
-    {{ loginForm().submitting() ? 'Signing in…' : 'Sign in' }}
+    {{ loginForm().submitting() ? t().signIn.submitting : t().signIn.submit }}
   </button>
 </form>

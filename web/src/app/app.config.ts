@@ -6,13 +6,14 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, TitleStrategy, withComponentInputBinding } from '@angular/router';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import { routes } from './app.routes';
 import { provideApiConfiguration } from './core/api/generated/api-configuration';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { SessionRefresher } from './core/auth/session-refresher';
 import { GlobalErrorHandler } from './core/errors/global-error-handler';
+import { TranslatedTitle } from './core/i18n/page-title';
 import { problemInterceptor } from './core/http/problem.interceptor';
 
 export const appConfig: ApplicationConfig = {
@@ -20,6 +21,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
     provideRouter(routes, withComponentInputBinding()),
+    { provide: TitleStrategy, useExisting: TranslatedTitle },
     // Chain of Responsibility. Requests pass left to right, responses right to left: the auth
     // interceptor sees a raw 401 (to refresh and retry) before the problem interceptor maps errors.
     provideHttpClient(withFetch(), withInterceptors([problemInterceptor, authInterceptor])),

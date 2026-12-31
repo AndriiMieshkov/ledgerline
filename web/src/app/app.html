@@ -2,9 +2,11 @@
   <a class="brand" routerLink="/">Ledgerline</a>
 
   @if (session.isSignedIn()) {
-    <nav aria-label="Main">
+    <nav [attr.aria-label]="t().shell.navigation">
       @for (item of navigation(); track item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active"><app-icon [name]="item.icon" />{{ item.label }}</a>
+        <a [routerLink]="item.path" routerLinkActive="active"
+          ><app-icon [name]="item.icon" />{{ t().pages[item.page] }}</a
+        >
       }
     </nav>
   }
@@ -13,9 +15,12 @@
       <app-connection-status [status]="prices.status()" />
       <span class="email">{{ session.user()?.email }}</span>
     }
+    <app-language-toggle />
     <app-theme-toggle />
     @if (session.isSignedIn()) {
-      <button type="button" (click)="signOut()">Sign out</button>
+      <button type="button" class="sign-out" (click)="signOut()">
+        <app-icon name="sign-out" /><span>{{ t().shell.signOut }}</span>
+      </button>
     }
   </div>
 </header>

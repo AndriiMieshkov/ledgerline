@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { I18n } from '../../core/i18n/i18n';
 import { PriceStore } from '../../core/market/price.store';
 import { LivePrice } from './live-price';
 import { withLivePrices } from './live-prices';
@@ -12,11 +13,11 @@ import { timed } from './timed';
   imports: [LivePrice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 id="market-title">Market</h2>
+    <h2 id="market-title">{{ t().portfolios.market }}</h2>
     @if (instruments.error()) {
       <p class="hint">
-        Prices could not be loaded.
-        <button type="button" class="link" (click)="instruments.reload()">Try again</button>
+        {{ t().portfolios.marketFailed }}
+        <button type="button" class="link" (click)="instruments.reload()">{{ t().common.tryAgain }}</button>
       </p>
     } @else if (instruments.hasValue()) {
       <ul class="panel" aria-labelledby="market-title">
@@ -31,7 +32,7 @@ import { timed } from './timed';
         }
       </ul>
     } @else {
-      <p class="hint">Loading prices…</p>
+      <p class="hint">{{ t().portfolios.marketLoading }}</p>
     }
   `,
   styles: `
@@ -77,6 +78,7 @@ import { timed } from './timed';
   `,
 })
 export class MarketPrices {
+  protected readonly t = inject(I18n).t;
   private readonly api = inject(PortfolioApi);
   private readonly requestedAt = signal(0);
 

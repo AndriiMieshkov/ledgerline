@@ -1,23 +1,25 @@
 <p class="back">
-  <a routerLink="/portfolios"><app-icon name="arrow-left" />Portfolios</a>
+  <a routerLink="/portfolios"><app-icon name="arrow-left" />{{ t().pages.portfolios }}</a>
 </p>
 
 @if (portfolio.error(); as error) {
-  <app-empty-state title="This portfolio could not be loaded" [message]="message(error)" tone="problem">
-    <button type="button" (click)="reload()">Try again</button>
+  <app-empty-state [title]="t().portfolio.failed" [message]="message(error)" tone="problem">
+    <button type="button" (click)="reload()">{{ t().common.tryAgain }}</button>
   </app-empty-state>
 } @else if (portfolio.value(); as p) {
   <header class="title">
     <h1>{{ p.name }}</h1>
     @if (canTrade() && !ticketOpen()) {
-      <button type="button" class="primary" (click)="openTicket()"><app-icon name="plus" />New order</button>
+      <button type="button" class="primary" (click)="openTicket()">
+        <app-icon name="plus" />{{ t().portfolio.newOrder }}
+      </button>
     }
   </header>
 
   @if (stale()) {
     <div class="banner" role="alert">
-      <p>This portfolio changed since it was loaded.</p>
-      <button type="button" class="primary" (click)="reload()">Reload</button>
+      <p>{{ t().portfolio.changed }}</p>
+      <button type="button" class="primary" (click)="reload()">{{ t().portfolio.reload }}</button>
     </div>
   }
 
@@ -25,37 +27,37 @@
     <div class="main">
       <app-portfolio-dashboard [portfolio]="p" [positions]="livePositions()" [pricedAt]="pricedAt()" />
 
-      <dl class="figures" aria-label="Cash and limits">
+      <dl class="figures" [attr.aria-label]="t().portfolio.figures">
         <div>
-          <dt>Available cash</dt>
-          <dd data-testid="available-cash">{{ p.availableCash | currency: p.currency }}</dd>
+          <dt>{{ t().common.availableCash }}</dt>
+          <dd data-testid="available-cash">{{ format.money(p.availableCash, p.currency) }}</dd>
         </div>
         <div>
-          <dt>Reserved for orders</dt>
-          <dd>{{ p.reservedCash | currency: p.currency }}</dd>
+          <dt>{{ t().portfolio.reserved }}</dt>
+          <dd>{{ format.money(p.reservedCash, p.currency) }}</dd>
         </div>
         <div>
-          <dt>Unrealised P&amp;L</dt>
+          <dt>{{ t().common.unrealisedPnl }}</dt>
           <dd [class.gain]="unrealisedPnl() > 0" [class.loss]="unrealisedPnl() < 0">
-            {{ unrealisedPnl() | currency: p.currency }}
+            {{ format.money(unrealisedPnl(), p.currency) }}
           </dd>
         </div>
         <div>
-          <dt>Limit per position</dt>
-          <dd>{{ p.maxPositionValue | currency: p.currency }}</dd>
+          <dt>{{ t().portfolio.positionLimit }}</dt>
+          <dd>{{ format.money(p.maxPositionValue, p.currency) }}</dd>
         </div>
       </dl>
 
       <section aria-labelledby="positions-title">
-        <h2 id="positions-title">Positions</h2>
+        <h2 id="positions-title">{{ t().portfolio.positions }}</h2>
         <app-positions-table [positions]="livePositions()" [currency]="p.currency" />
       </section>
 
       <section aria-labelledby="orders-title">
-        <h2 id="orders-title">Orders</h2>
+        <h2 id="orders-title">{{ t().portfolio.orders }}</h2>
         @if (orders.error(); as error) {
-          <app-empty-state title="Orders could not be loaded" [message]="message(error)" tone="problem">
-            <button type="button" (click)="orders.reload()">Try again</button>
+          <app-empty-state [title]="t().orders.failed" [message]="message(error)" tone="problem">
+            <button type="button" (click)="orders.reload()">{{ t().common.tryAgain }}</button>
           </app-empty-state>
         } @else if (shownOrders().page; as page) {
           <app-order-history
@@ -71,7 +73,7 @@
             (pageChange)="showPage($event)"
           />
         } @else {
-          <app-loading-state label="Loading orders…" />
+          <app-loading-state [label]="t().orders.loading" />
         }
       </section>
     </div>
@@ -92,5 +94,5 @@
     }
   </div>
 } @else {
-  <app-loading-state label="Loading portfolio…" />
+  <app-loading-state [label]="t().portfolio.loading" />
 }

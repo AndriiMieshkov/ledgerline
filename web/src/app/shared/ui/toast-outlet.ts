@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Icon } from './icon';
+import { I18n } from '../../core/i18n/i18n';
 import { ToastService } from '../../core/ui/toast.service';
 
 @Component({
@@ -14,7 +15,7 @@ import { ToastService } from '../../core/ui/toast.service';
             <app-icon class="kind" [name]="toast.kind === 'success' ? 'check' : 'warning'" />
           }
           <span class="message">{{ toast.message }}</span>
-          <button type="button" aria-label="Dismiss" (click)="toastService.dismiss(toast.id)">
+          <button type="button" [attr.aria-label]="t().shell.dismiss" (click)="toastService.dismiss(toast.id)">
             <app-icon name="close" />
           </button>
         </div>
@@ -72,5 +73,6 @@ import { ToastService } from '../../core/ui/toast.service';
   `,
 })
 export class ToastOutlet {
+  protected readonly t = inject(I18n).t;
   protected readonly toastService = inject(ToastService);
 }

@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { describe } from '../../core/errors/global-error-handler';
+import { describe } from '../../core/errors/describe';
+import { I18n } from '../../core/i18n/i18n';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { LoadingState } from '../../shared/ui/loading-state';
 import { PortfolioList } from '../portfolios/portfolio-list';
@@ -14,24 +15,25 @@ import { timed } from '../portfolios/timed';
   imports: [EmptyState, LoadingState, PortfolioList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>Trade</h1>
+    <h1>{{ t().trade.title }}</h1>
     @if (portfolios.error(); as error) {
-      <app-empty-state title="Portfolios could not be loaded" [message]="message(error)" tone="problem">
-        <button type="button" (click)="portfolios.reload()">Try again</button>
+      <app-empty-state [title]="t().portfolios.failed" [message]="message(error)" tone="problem">
+        <button type="button" (click)="portfolios.reload()">{{ t().common.tryAgain }}</button>
       </app-empty-state>
     } @else if (portfolios.hasValue()) {
       @if (portfolios.value().length) {
-        <p>Choose a portfolio to trade in.</p>
+        <p>{{ t().trade.choose }}</p>
         <app-portfolio-list [portfolios]="portfolios.value()" [requestedAt]="requestedAt()" />
       } @else {
-        <app-empty-state title="No portfolio to trade in" message="Portfolios you own will appear here." />
+        <app-empty-state [title]="t().trade.emptyTitle" [message]="t().portfolios.emptyMessage" />
       }
     } @else {
-      <app-loading-state label="Loading portfolios…" />
+      <app-loading-state [label]="t().portfolios.loading" />
     }
   `,
 })
 export class TradePage {
+  protected readonly t = inject(I18n).t;
   private readonly api = inject(PortfolioApi);
   private readonly router = inject(Router);
 
@@ -48,6 +50,6 @@ export class TradePage {
   }
 
   protected message(error: unknown): string {
-    return describe(error);
+    return describe(error, this.t());
   }
 }

@@ -4,7 +4,7 @@ export interface OrderDay {
   /** Local midnight, in milliseconds since the epoch. */
   readonly date: number;
   /** Set for the two days people name instead of dating. */
-  readonly name: 'Today' | 'Yesterday' | null;
+  readonly name: 'today' | 'yesterday' | null;
   readonly orders: readonly OrderView[];
 }
 
@@ -15,7 +15,7 @@ export function groupByDay(orders: readonly OrderView[], now: Date): readonly Or
     const at = new Date(order.createdAt);
     const date = midnight(at, 0);
     if (days.at(-1)?.date !== date) {
-      const name = date === midnight(now, 0) ? 'Today' : date === midnight(now, -1) ? 'Yesterday' : null;
+      const name = date === midnight(now, 0) ? 'today' : date === midnight(now, -1) ? 'yesterday' : null;
       days.push({ date, name, orders: [] });
     }
 

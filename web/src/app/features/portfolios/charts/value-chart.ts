@@ -1,13 +1,10 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { ValueRange } from '../../../core/api/generated/models';
+import { Formats } from '../../../core/i18n/formats';
+import { I18n } from '../../../core/i18n/i18n';
 import { linePath, nearest, niceTicks, scaleFor, timeTicks, ValuePoint } from './value-series';
 
-const RANGES: readonly { readonly value: ValueRange; readonly label: string; readonly name: string }[] = [
-  { value: 'Hour', label: '1H', name: 'Past hour' },
-  { value: 'Day', label: '1D', name: 'Past day' },
-  { value: 'Week', label: '1W', name: 'Past week' },
-];
+const RANGES: readonly ValueRange[] = ['Hour', 'Day', 'Week'];
 
 const HOUR = 3_600_000;
 
@@ -18,25 +15,24 @@ const HOUR = 3_600_000;
  */
 @Component({
   selector: 'app-value-chart',
-  imports: [CurrencyPipe, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header>
-      <h2 id="value-title">Value</h2>
+      <h2 id="value-title">{{ t().value.title }}</h2>
       <fieldset class="segmented">
-        <legend class="visually-hidden">Time range</legend>
-        @for (option of ranges; track option.value) {
+        <legend class="visually-hidden">{{ t().value.range }}</legend>
+        @for (option of ranges; track option) {
           <label>
             <input
               type="radio"
               name="value-range"
               class="visually-hidden"
-              [value]="option.value"
-              [checked]="option.value === range()"
-              [attr.aria-label]="option.name"
-              (change)="rangeChange.emit(option.value)"
+              [value]="option"
+              [checked]="option === range()"
+              [attr.aria-label]="t().value.rangeName[option]"
+              (change)="rangeChange.emit(option)"
             />
-            <span aria-hidden="true">{{ option.label }}</span>
+            <span aria-hidden="true">{{ t().value.rangeShort[option] }}</span>
           </label>
         }
       </fieldset>
@@ -47,7 +43,7 @@ const HOUR = 3_600_000;
         <div class="grid" aria-hidden="true">
           @for (tick of valueTicks(); track tick.value) {
             <span class="tick" [style.top.%]="tick.top">
-              {{ tick.value | currency: currency() : 'symbol' : tickDigits() }}
+              {{ format.money(tick.value, currency(), tickDigits()) }}
             </span>
           }
         </div>
@@ -61,7 +57,9 @@ const HOUR = 3_600_000;
           aria-valuemin="1"
           [attr.aria-valuemax]="points().length"
           [attr.aria-valuenow]="index() + 1"
-          [attr.aria-valuetext]="(shown().value | currency: currency()) + ', ' + (shown().at | date: pointFormat())"
+          [attr.aria-valuetext]="
+            format.money(shown().value, currency()) + ', ' + format.date(shown().at, pointFormat())
+          "
           (pointermove)="point($event)"
           (pointerdown)="point($event)"
           (pointerleave)="selected.set(null)"
@@ -80,34 +78,34 @@ const HOUR = 3_600_000;
           <span class="dot" [style.left.%]="marker().left" [style.top.%]="marker().top"></span>
           @if (selected() !== null) {
             <p class="readout" aria-hidden="true" [style.left.%]="marker().left" [style.--shift]="-marker().left + '%'">
-              <strong>{{ shown().value | currency: currency() }}</strong>
-              {{ shown().at | date: pointFormat() }}
+              <strong>{{ format.money(shown().value, currency()) }}</strong>
+              {{ format.date(shown().at, pointFormat()) }}
             </p>
           }
         </div>
 
         <div class="times" aria-hidden="true">
           @for (tick of times(); track tick.at) {
-            <span [style.left.%]="tick.left">{{ tick.at | date: axisFormat() }}</span>
+            <span [style.left.%]="tick.left">{{ format.date(tick.at, axisFormat()) }}</span>
           }
         </div>
       </div>
 
       <details>
-        <summary>Show as table</summary>
-        <div class="values" tabindex="0" role="region" aria-label="Values table">
+        <summary>{{ t().value.showTable }}</summary>
+        <div class="values" tabindex="0" role="region" [attr.aria-label]="t().value.table">
           <table>
             <thead>
               <tr>
-                <th scope="col">Time</th>
-                <th scope="col">Value</th>
+                <th scope="col">{{ t().value.time }}</th>
+                <th scope="col">{{ t().value.title }}</th>
               </tr>
             </thead>
             <tbody>
               @for (row of newestFirst(); track row.at) {
                 <tr>
-                  <td>{{ row.at | date: pointFormat() }}</td>
-                  <td>{{ row.value | currency: currency() }}</td>
+                  <td>{{ format.date(row.at, pointFormat()) }}</td>
+                  <td>{{ format.money(row.value, currency()) }}</td>
                 </tr>
               }
             </tbody>
@@ -123,6 +121,9 @@ const HOUR = 3_600_000;
   styleUrl: './value-chart.scss',
 })
 export class ValueChart {
+  protected readonly t = inject(I18n).t;
+  protected readonly format = inject(Formats);
+
   /** Oldest first; the last one is the value now. */
   readonly points = input.required<readonly ValuePoint[]>();
   readonly range = input.required<ValueRange>();
@@ -152,7 +153,7 @@ export class ValueChart {
     return niceTicks(min, max, 4).map((value) => ({ value, top: y(value) }));
   });
   protected readonly tickDigits = computed(() =>
-    this.valueTicks().every((tick) => Number.isInteger(tick.value)) ? '1.0-0' : '1.2-2',
+    this.valueTicks().every((tick) => Number.isInteger(tick.value)) ? 0 : 2,
   );
   protected readonly times = computed(() => {
     const points = this.points();
@@ -161,14 +162,10 @@ export class ValueChart {
 
   /** From the data, not the chosen range: a new portfolio has less history than a week. */
   private readonly span = computed(() => this.points()[this.points().length - 1].at - this.points()[0].at);
-  protected readonly axisFormat = computed(() => (this.span() > 48 * HOUR ? 'd MMM' : 'HH:mm'));
-  protected readonly pointFormat = computed(() => (this.span() > 2 * HOUR ? 'd MMM, HH:mm' : 'HH:mm'));
+  protected readonly axisFormat = computed(() => (this.span() > 48 * HOUR ? 'day' : 'time'));
+  protected readonly pointFormat = computed(() => (this.span() > 2 * HOUR ? 'dayTime' : 'time'));
   protected readonly emptyMessage = computed(() =>
-    this.failed()
-      ? 'The value history could not be loaded.'
-      : this.loading()
-        ? 'Loading value history…'
-        : 'The chart starts once a few minutes of values are stored.',
+    this.failed() ? this.t().value.failed : this.loading() ? this.t().value.loading : this.t().value.empty,
   );
   protected readonly newestFirst = computed(() => [...this.points()].reverse());
 

@@ -38,5 +38,5 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
 })
 export class LoadingState {
-  readonly label = input('Loading…');
+  readonly label = input.required<string>();
 }

@@ -1,13 +1,15 @@
-import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { applyWhen, form, FormField, FormRoot, min, required, validate, ValidationError } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
+import { Formats } from '../../core/i18n/formats';
+import { I18n, Text } from '../../core/i18n/i18n';
 import { ApiError } from '../../core/http/api-error';
 import { ToastService } from '../../core/ui/toast.service';
 import { Icon } from '../../shared/ui/icon';
 import { InstrumentView, OrderSide, OrderType, OrderView, PositionView } from '../portfolios/portfolio.adapter';
 import { PortfolioApi } from '../portfolios/portfolio.api';
 import { IdempotencyKey } from './idempotency-key';
+import { orderText } from './order-text';
 
 export interface TicketModel {
   symbol: string;
@@ -28,7 +30,7 @@ type TicketField = (typeof TICKET_FIELDS)[number];
  */
 @Component({
   selector: 'app-order-ticket',
-  imports: [CurrencyPipe, FormField, FormRoot, Icon],
+  imports: [FormField, FormRoot, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './order-ticket.html',
   styleUrl: './order-ticket.scss',
@@ -45,6 +47,8 @@ export class OrderTicket {
   readonly conflict = output<void>();
   readonly closed = output<void>();
 
+  protected readonly t = inject(I18n).t;
+  protected readonly format = inject(Formats);
   private readonly api = inject(PortfolioApi);
   private readonly toasts = inject(ToastService);
 
@@ -52,7 +56,7 @@ export class OrderTicket {
   private readonly key = new IdempotencyKey();
 
   protected readonly sides: readonly OrderSide[] = ['Buy', 'Sell'];
-  protected readonly failure = signal<string | null>(null);
+  protected readonly failure = signal<Text | null>(null);
 
   private readonly model = signal<TicketModel>({
     symbol: '',
@@ -83,19 +87,19 @@ export class OrderTicket {
   protected readonly ticket = form(
     this.model,
     (path) => {
-      required(path.symbol, { message: 'Choose an instrument.' });
-      required(path.quantity, { message: 'Enter a quantity.' });
-      min(path.quantity, 1, { message: 'Quantity must be at least 1.' });
+      required(path.symbol, { message: () => this.t().ticket.instrumentRequired });
+      required(path.quantity, { message: () => this.t().ticket.quantityRequired });
+      min(path.quantity, 1, { message: () => this.t().ticket.quantityMin });
       validate(path.quantity, ({ value }) =>
-        Number.isInteger(value()) ? undefined : { kind: 'integer', message: 'Quantity must be a whole number.' },
+        Number.isInteger(value()) ? undefined : { kind: 'integer', message: this.t().ticket.quantityWhole },
       );
 
       applyWhen(
         path,
         ({ value }) => value().type === 'Limit',
         (limit) => {
-          required(limit.limitPrice, { message: 'A limit order needs a limit price.' });
-          min(limit.limitPrice, 0.0001, { message: 'The limit price must be positive.' });
+          required(limit.limitPrice, { message: () => this.t().ticket.limitRequired });
+          min(limit.limitPrice, 0.0001, { message: () => this.t().ticket.limitPositive });
         },
       );
 
@@ -111,14 +115,14 @@ export class OrderTicket {
           return quantity > held
             ? {
                 kind: 'holdings',
-                message: held ? `You can sell at most ${held}.` : 'You hold none of this instrument.',
+                message: held ? this.t().ticket.holdings(this.format.number(held)) : this.t().ticket.noHoldings,
               }
             : undefined;
         }
 
         const value = this.estimatedValue();
         return value !== null && value > this.availableCash()
-          ? { kind: 'cash', message: 'The estimated cost is more than the available cash.' }
+          ? { kind: 'cash', message: this.t().ticket.cash }
           : undefined;
       });
     },
@@ -146,11 +150,11 @@ export class OrderTicket {
     try {
       const order = await firstValueFrom(this.api.placeOrder(request, this.key.current));
       this.key.settle();
-      const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: this.currency() });
+      const text = orderText(order, this.format);
       this.toasts.success(
         order.status === 'Filled'
-          ? `${order.side} ${order.quantity} ${order.symbol} filled at ${money.format(order.fillPrice ?? 0)}.`
-          : `${order.side} ${order.quantity} ${order.symbol} is open at limit ${money.format(order.limitPrice ?? 0)}.`,
+          ? this.t().orders.filledToast(text, this.format.money(order.fillPrice, this.currency()))
+          : this.t().orders.openToast(text, this.format.money(order.limitPrice, this.currency())),
       );
       this.model.update((m) => ({ ...m, quantity: 1, limitPrice: null }));
       this.ticket().reset();
@@ -165,18 +169,18 @@ export class OrderTicket {
   /** Maps a failure: field errors onto fields, everything else to a message above the button. */
   private toFieldErrors(error: unknown): ValidationError.WithOptionalFieldTree[] | undefined {
     if (!(error instanceof ApiError)) {
-      this.failure.set('The order could not be sent. Try again.');
+      this.failure.set((t) => t.ticket.notSent);
       return undefined;
     }
 
     if (error.status === 409 && error.code !== 'idempotency.in_progress') {
-      this.failure.set('This portfolio changed since it was loaded. Reload it and try again.');
+      this.failure.set((t) => t.ticket.changed);
       this.conflict.emit();
       return undefined;
     }
 
     if (error.code === 'idempotency.key_reused') {
-      this.failure.set('An earlier attempt may have gone through. Check the order history before sending again.');
+      this.failure.set((t) => t.ticket.uncertain);
       return undefined;
     }
 
@@ -185,11 +189,19 @@ export class OrderTicket {
         (TICKET_FIELDS as readonly string[]).includes(entry[0]),
       )
       .flatMap(([field, messages]) =>
-        messages.map((message) => ({ kind: 'server', message, fieldTree: this.ticket[field] })),
+        messages.map((text) => ({
+          kind: 'server',
+          message: this.t().errors.field(text),
+          fieldTree: this.ticket[field],
+        })),
       );
 
     if (onFields.length === 0 || onFields.length < Object.keys(error.fieldErrors).length) {
-      this.failure.set(IdempotencyKey.isUncertain(error) ? `${error.title} Sending again is safe.` : error.title);
+      const safe = IdempotencyKey.isUncertain(error);
+      this.failure.set((t) => {
+        const message = t.errors.api(error.code, error.title);
+        return safe ? `${message} ${t.ticket.safeToRepeat}` : message;
+      });
     }
 
     return onFields.length ? onFields : undefined;

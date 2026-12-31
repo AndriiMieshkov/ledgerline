@@ -1,16 +1,11 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { Formats } from '../../core/i18n/formats';
+import { I18n } from '../../core/i18n/i18n';
+import { OrderText } from '../../core/i18n/messages.en';
 import { Icon } from '../../shared/ui/icon';
 import { OrderFilter, OrderPage, OrderStatus, OrderView } from '../portfolios/portfolio.adapter';
 import { groupByDay } from './order-days';
-
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  New: 'New',
-  Accepted: 'Open',
-  Filled: 'Filled',
-  Cancelled: 'Cancelled',
-  Rejected: 'Rejected',
-};
+import { orderText } from './order-text';
 
 /** Chip tint per status; the label carries the meaning. */
 const STATUS_TONES: Record<OrderStatus, string> = {
@@ -23,24 +18,17 @@ const STATUS_TONES: Record<OrderStatus, string> = {
 
 const FILTERS: readonly OrderFilter[] = ['All', 'Open', 'Filled', 'Cancelled'];
 
-const NO_ORDERS: Record<OrderFilter, string> = {
-  All: 'No orders yet.',
-  Open: 'No open orders.',
-  Filled: 'No filled orders.',
-  Cancelled: 'No cancelled orders.',
-};
-
 /**
  * Presentational: one page of orders, newest first and grouped by day, with the filter and paging
  * controls and a cancel action on open orders when allowed.
  */
 @Component({
   selector: 'app-order-history',
-  imports: [CurrencyPipe, DatePipe, Icon],
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset class="segmented">
-      <legend class="visually-hidden">Show orders</legend>
+      <legend class="visually-hidden">{{ t().orders.show }}</legend>
       @for (option of filters; track option) {
         <label>
           <input
@@ -52,7 +40,7 @@ const NO_ORDERS: Record<OrderFilter, string> = {
             (change)="filterChange.emit(option)"
           />
           <span>
-            {{ option }}
+            {{ t().orders.filter[option] }}
             @if (option === 'Open' && openCount()) {
               <span class="count">{{ openCount() }}</span>
             }
@@ -62,34 +50,40 @@ const NO_ORDERS: Record<OrderFilter, string> = {
     </fieldset>
 
     @if (page().items.length) {
-      <div class="panel" role="group" aria-label="Order history" [class.stale]="loading()" [attr.aria-busy]="loading()">
+      <div
+        class="panel"
+        role="group"
+        [attr.aria-label]="t().orders.history"
+        [class.stale]="loading()"
+        [attr.aria-busy]="loading()"
+      >
         @for (day of days(); track day.date) {
-          <h3>{{ day.name ?? (day.date | date: 'EEEE, d MMMM') }}</h3>
+          <h3>{{ day.name ? t().orders[day.name] : format.date(day.date, 'weekday') }}</h3>
           <ol class="entries">
             @for (order of day.orders; track order.id) {
               <li [attr.data-order-id]="order.id">
-                <span class="chip" [class]="tone(order.status)">{{ label(order.status) }}</span>
+                <span class="chip" [class]="tone(order.status)">{{ t().orders.status[order.status] }}</span>
                 <span class="what">
-                  <strong>{{ order.side }} {{ order.quantity }} {{ order.symbol }}</strong>
+                  <strong>{{ t().orders.order(text(order)) }}</strong>
                   <small>
-                    {{ order.type }}
+                    {{ t().orders.type[order.type] }}
                     @if (order.limitPrice !== null) {
-                      {{ order.limitPrice | currency: currency() }}
+                      {{ format.money(order.limitPrice, currency()) }}
                     }
                     @if (order.fillPrice !== null) {
-                      · filled at {{ order.fillPrice | currency: currency() }}
+                      · {{ t().orders.filledAt(format.money(order.fillPrice, currency())) }}
                     }
                   </small>
                 </span>
-                <time [attr.datetime]="order.createdAt">{{ order.createdAt | date: 'HH:mm' }}</time>
+                <time [attr.datetime]="order.createdAt">{{ format.date(order.createdAt, 'time') }}</time>
                 @if (canCancel() && order.isOpen) {
                   <button
                     type="button"
                     [disabled]="cancelling() === order.id"
                     (click)="cancelOrder.emit(order)"
-                    [attr.aria-label]="'Cancel ' + order.side + ' ' + order.quantity + ' ' + order.symbol"
+                    [attr.aria-label]="t().orders.cancelLabel(text(order))"
                   >
-                    {{ cancelling() === order.id ? 'Cancelling…' : 'Cancel' }}
+                    {{ cancelling() === order.id ? t().orders.cancelling : t().orders.cancel }}
                   </button>
                 }
               </li>
@@ -98,18 +92,20 @@ const NO_ORDERS: Record<OrderFilter, string> = {
         }
       </div>
       @if (page().total > page().pageSize) {
-        <nav aria-label="Order pages">
-          <p class="hint" aria-live="polite">{{ first() }}–{{ last() }} of {{ page().total }}</p>
+        <nav [attr.aria-label]="t().orders.pages">
+          <p class="hint" aria-live="polite">
+            {{ t().orders.range(format.number(first()), format.number(last()), format.number(page().total)) }}
+          </p>
           <button type="button" [disabled]="page().page === 1" (click)="pageChange.emit(page().page - 1)">
-            <app-icon name="chevron-left" />Newer
+            <app-icon name="chevron-left" />{{ t().orders.newer }}
           </button>
           <button type="button" [disabled]="last() >= page().total" (click)="pageChange.emit(page().page + 1)">
-            Older<app-icon name="chevron-right" />
+            {{ t().orders.older }}<app-icon name="chevron-right" />
           </button>
         </nav>
       }
     } @else {
-      <p class="panel none">{{ noOrders[filter()] }}</p>
+      <p class="panel none">{{ t().orders.none[filter()] }}</p>
     }
   `,
   styles: `
@@ -143,6 +139,10 @@ const NO_ORDERS: Record<OrderFilter, string> = {
       font-size: var(--text-sm);
       font-weight: 600;
     }
+    /* Some languages write weekdays in lower case; a heading still starts with a capital. */
+    h3::first-letter {
+      text-transform: uppercase;
+    }
     ol + h3 {
       border-top: 1px solid var(--border);
     }
@@ -172,6 +172,9 @@ const NO_ORDERS: Record<OrderFilter, string> = {
   `,
 })
 export class OrderHistory {
+  protected readonly t = inject(I18n).t;
+  protected readonly format = inject(Formats);
+
   readonly page = input.required<OrderPage>();
   readonly filter = input.required<OrderFilter>();
   /** Open orders in the whole portfolio, whatever the filter shows. */
@@ -188,13 +191,12 @@ export class OrderHistory {
   readonly pageChange = output<number>();
 
   protected readonly filters = FILTERS;
-  protected readonly noOrders = NO_ORDERS;
   protected readonly days = computed(() => groupByDay(this.page().items, new Date()));
   protected readonly first = computed(() => (this.page().page - 1) * this.page().pageSize + 1);
   protected readonly last = computed(() => this.first() + this.page().items.length - 1);
 
-  protected label(status: OrderStatus): string {
-    return STATUS_LABELS[status];
+  protected text(order: OrderView): OrderText {
+    return orderText(order, this.format);
   }
 
   protected tone(status: OrderStatus): string {

@@ -53,6 +53,18 @@ describe('App shell', () => {
     expect(links(await render(['admin']))).toEqual(['Portfolios', 'Alerts']);
   });
 
+  it('switches the language in place and offers the way back', async () => {
+    const root = await render(['trader']);
+    const toggle = () => root.querySelector<HTMLButtonElement>('app-language-toggle button')!;
+
+    toggle().click();
+    TestBed.tick();
+
+    expect(links(root)).toEqual(['Portfele', 'Handel', 'Alerty']);
+    expect(toggle().getAttribute('aria-label')).toBe('EN – switch to English');
+    expect(toggle().lang).toBe('en');
+  });
+
   it('streams prices only while signed in', async () => {
     await render();
     expect(open).not.toHaveBeenCalled();
