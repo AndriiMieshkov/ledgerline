@@ -17,7 +17,6 @@ const portfolio: PortfolioDetail = {
   cash: 1_000,
   availableCash: 1_000,
   reservedCash: 0,
-  positionCount: 1,
   maxPositionValue: 25_000,
   positions: [],
 };

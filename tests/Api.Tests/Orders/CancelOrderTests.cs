@@ -66,6 +66,29 @@ public sealed class CancelOrderTests(ApiFactory api)
         Assert.All(page.Items, o => Assert.False(string.IsNullOrEmpty(o.Version)));
     }
 
+    [Fact]
+    public async Task Listing_orders_filters_by_status_and_counts_every_match_across_pages()
+    {
+        var (client, portfolioId) = await api.TraderWithPortfolioAsync();
+        var oldest = await PlaceAsync(client, portfolioId);
+        var cancelled = await PlaceAsync(client, portfolioId);
+        await PlaceAsync(client, portfolioId);
+        await CancelAsync(client, cancelled.Id, cancelled.Version);
+
+        var open = await ListAsync("status=Accepted&page=2&pageSize=1");
+        var closed = await ListAsync("status=Cancelled");
+        var beyond = await ListAsync("status=Accepted&page=3&pageSize=1");
+
+        Assert.Equal([oldest.Id], open.Items.Select(o => o.Id));
+        Assert.Equal((2, 2), (open.Page, open.TotalCount));
+        Assert.Equal([cancelled.Id], closed.Items.Select(o => o.Id));
+        Assert.Empty(beyond.Items);
+        Assert.Equal(2, beyond.TotalCount);
+
+        async Task<PagedList<OrderDto>> ListAsync(string query) => (await client.GetFromJsonAsync<PagedList<OrderDto>>(
+            $"/api/v1/portfolios/{portfolioId}/orders?{query}", ApiFactory.Json, Ct))!;
+    }
+
     private static async Task<OrderDto> PlaceAsync(HttpClient client, Guid portfolioId)
     {
         var response = await client.PlaceAsync(OrderClient.LimitBuy(portfolioId, quantity: 1), OrderClient.NewKey());

@@ -23,7 +23,7 @@ const HOUR = 3_600_000;
   template: `
     <header>
       <h2 id="value-title">Value</h2>
-      <fieldset class="ranges">
+      <fieldset class="segmented">
         <legend class="visually-hidden">Time range</legend>
         @for (option of ranges; track option.value) {
           <label>

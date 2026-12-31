@@ -1,15 +1,23 @@
-import { InstrumentDto, OrderDto, PortfolioDto, PositionDto, ValueHistoryDto } from '../../core/api/generated/models';
+import {
+  InstrumentDto,
+  OrderDto,
+  PagedListOfOrderDto,
+  PortfolioDto,
+  PositionDto,
+  ValueHistoryDto,
+} from '../../core/api/generated/models';
 import { ValueHistory } from './charts/value-series';
 
 /** What the portfolio screens show. Changes to the API contract stop here, not in templates. */
-export interface PortfolioSummary {
+export interface PortfolioDetail {
   readonly id: string;
   readonly name: string;
   readonly currency: string;
   readonly cash: number;
   readonly availableCash: number;
   readonly reservedCash: number;
-  readonly positionCount: number;
+  readonly maxPositionValue: number;
+  readonly positions: readonly PositionView[];
 }
 
 export interface PositionView {
@@ -19,11 +27,6 @@ export interface PositionView {
   readonly availableQuantity: number;
   readonly averageCost: number;
   readonly marketPrice: number;
-}
-
-export interface PortfolioDetail extends PortfolioSummary {
-  readonly maxPositionValue: number;
-  readonly positions: readonly PositionView[];
 }
 
 export type OrderSide = OrderDto['side'];
@@ -46,6 +49,18 @@ export interface OrderView {
   readonly isOpen: boolean;
 }
 
+/** What the order history can show. An open order is stored as Accepted. */
+export type OrderFilter = 'All' | 'Open' | 'Filled' | 'Cancelled';
+
+export interface OrderPage {
+  readonly items: readonly OrderView[];
+  /** 1-based. */
+  readonly page: number;
+  readonly pageSize: number;
+  /** Every order that matches the filter, not just this page. */
+  readonly total: number;
+}
+
 export interface InstrumentView {
   readonly symbol: string;
   readonly name: string;
@@ -54,7 +69,7 @@ export interface InstrumentView {
 }
 
 /** Adapter: API DTO to view model. */
-export function toPortfolioSummary(dto: PortfolioDto): PortfolioSummary {
+export function toPortfolioDetail(dto: PortfolioDto): PortfolioDetail {
   return {
     id: dto.id,
     name: dto.name,
@@ -62,13 +77,6 @@ export function toPortfolioSummary(dto: PortfolioDto): PortfolioSummary {
     cash: dto.cash.amount,
     availableCash: dto.availableCash.amount,
     reservedCash: dto.reservedCash.amount,
-    positionCount: dto.positions.length,
-  };
-}
-
-export function toPortfolioDetail(dto: PortfolioDto): PortfolioDetail {
-  return {
-    ...toPortfolioSummary(dto),
     maxPositionValue: dto.maxPositionValue.amount,
     positions: dto.positions.map(toPositionView),
   };
@@ -108,6 +116,10 @@ export function toOrderView(dto: OrderDto): OrderView {
     version: dto.version,
     isOpen: dto.status === 'New' || dto.status === 'Accepted',
   };
+}
+
+export function toOrderPage(dto: PagedListOfOrderDto): OrderPage {
+  return { items: dto.items.map(toOrderView), page: dto.page, pageSize: dto.pageSize, total: dto.totalCount };
 }
 
 export function toInstrumentView(dto: InstrumentDto): InstrumentView {

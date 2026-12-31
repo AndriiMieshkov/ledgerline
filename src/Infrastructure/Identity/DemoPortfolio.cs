@@ -43,6 +43,18 @@ internal static class DemoPortfolio
                 db.Orders.Add(Buy(portfolio, instrument, paths[instrument.Symbol][i], next.Quantity, times[i]));
             }
 
+            // One order the buyer gave up on and one still waiting, so every state shows in the history.
+            if (i == times.Count / 2)
+            {
+                var cancelled = LimitBuy(portfolio, market[purchases[0].Symbol], paths, i, times[i]);
+                portfolio.CancelOrder(cancelled, times[i + 1]);
+                db.Orders.Add(cancelled);
+            }
+            else if (i == times.Count - 1)
+            {
+                db.Orders.Add(LimitBuy(portfolio, market[purchases[^1].Symbol], paths, i, times[i]));
+            }
+
             var step = i;
             db.ValueSnapshots.Add(ValueSnapshot.Take(portfolio, paths.ToDictionary(p => p.Key, p => p.Value[step]), times[i]));
         }
@@ -83,6 +95,17 @@ internal static class DemoPortfolio
 
             return path;
         });
+    }
+
+    /// <summary>Accepted, but 4% under the price of that moment, so it rests.</summary>
+    private static Order LimitBuy(
+        Portfolio portfolio, Instrument instrument, Dictionary<Symbol, Money[]> paths, int step, DateTimeOffset at)
+    {
+        var then = Instrument.Create(instrument.Symbol, instrument.Name, paths[instrument.Symbol][step]);
+        var limit = Money.Of(decimal.Round(then.ReferencePrice.Amount * 0.96m, 2), then.ReferencePrice.Currency);
+        var order = portfolio.PlaceOrder(then, OrderSide.Buy, OrderType.Limit, Quantity.Of(10), limit, at);
+        order.Accept(at);
+        return order;
     }
 
     private static Order Buy(Portfolio portfolio, Instrument instrument, Money price, int quantity, DateTimeOffset at)

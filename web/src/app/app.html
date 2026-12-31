@@ -4,7 +4,7 @@
   @if (session.isSignedIn()) {
     <nav aria-label="Main">
       @for (item of navigation(); track item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active">{{ item.label }}</a>
+        <a [routerLink]="item.path" routerLinkActive="active"><app-icon [name]="item.icon" />{{ item.label }}</a>
       }
     </nav>
   }
