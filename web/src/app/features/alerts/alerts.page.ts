@@ -1,10 +1,11 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { defer, firstValueFrom, tap } from 'rxjs';
 import { AlertView } from '../../core/alerts/alert.model';
 import { AlertStore } from '../../core/alerts/alert.store';
-import { describe } from '../../core/errors/global-error-handler';
+import { describe } from '../../core/errors/describe';
+import { Formats } from '../../core/i18n/formats';
+import { I18n } from '../../core/i18n/i18n';
 import { ApiError } from '../../core/http/api-error';
 import { PriceStore } from '../../core/market/price.store';
 import { ToastService } from '../../core/ui/toast.service';
@@ -17,67 +18,62 @@ import { AlertForm } from './alert-form';
 /** Smart component: the user's price alerts, kept current by the app-wide store. */
 @Component({
   selector: 'app-alerts-page',
-  imports: [AlertForm, CurrencyPipe, DatePipe, EmptyState, LoadingState],
+  imports: [AlertForm, EmptyState, LoadingState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>Price alerts</h1>
+    <h1>{{ t().alerts.title }}</h1>
 
     @if (instruments.error()) {
-      <app-empty-state
-        title="Instruments could not be loaded"
-        message="You need them to create an alert."
-        tone="problem"
-      >
-        <button type="button" (click)="instruments.reload()">Try again</button>
+      <app-empty-state [title]="t().alerts.instrumentsFailed" [message]="t().alerts.instrumentsNeeded" tone="problem">
+        <button type="button" (click)="instruments.reload()">{{ t().common.tryAgain }}</button>
       </app-empty-state>
     } @else {
       <app-alert-form [instruments]="liveInstruments()" />
     }
 
     <section aria-labelledby="alerts-title">
-      <h2 id="alerts-title">Your alerts</h2>
+      <h2 id="alerts-title">{{ t().alerts.yours }}</h2>
       @if (store.alerts(); as alerts) {
         @if (alerts.length) {
           <ul class="panel entries">
             @for (alert of alerts; track alert.id) {
               <li [attr.data-alert-id]="alert.id">
                 <span class="chip" [class]="alert.triggeredAt ? 'good' : 'active'">{{
-                  alert.triggeredAt ? 'Triggered' : 'Active'
+                  alert.triggeredAt ? t().alerts.triggered : t().alerts.active
                 }}</span>
                 <span class="what">
-                  <strong
-                    >{{ alert.symbol }} {{ alert.direction.toLowerCase() }}
-                    {{ alert.targetPrice | currency: alert.currency }}</strong
-                  >
+                  <strong>{{ condition(alert) }}</strong>
                   @if (alert.triggeredAt) {
-                    <small
-                      >Reached {{ alert.triggeredPrice | currency: alert.currency }} ·
-                      {{ alert.triggeredAt | date: 'short' }}</small
-                    >
+                    <small>{{
+                      t().alerts.reached(
+                        format.money(alert.triggeredPrice, alert.currency),
+                        format.date(alert.triggeredAt, 'full')
+                      )
+                    }}</small>
                   } @else {
-                    <small>Created {{ alert.createdAt | date: 'short' }}</small>
+                    <small>{{ t().alerts.created(format.date(alert.createdAt, 'full')) }}</small>
                   }
                 </span>
                 <button
                   type="button"
                   [disabled]="deleting() === alert.id"
                   (click)="remove(alert)"
-                  [attr.aria-label]="deleteLabel(alert)"
+                  [attr.aria-label]="t().alerts.deleteLabel(condition(alert))"
                 >
-                  Delete
+                  {{ t().alerts.delete }}
                 </button>
               </li>
             }
           </ul>
         } @else {
-          <app-empty-state title="No alerts yet" message="Create one to be told when a price reaches a level." />
+          <app-empty-state [title]="t().alerts.emptyTitle" [message]="t().alerts.emptyMessage" />
         }
       } @else if (store.failed()) {
-        <app-empty-state title="Alerts could not be loaded" tone="problem">
-          <button type="button" (click)="store.reload()">Try again</button>
+        <app-empty-state [title]="t().alerts.failed" tone="problem">
+          <button type="button" (click)="store.reload()">{{ t().common.tryAgain }}</button>
         </app-empty-state>
       } @else {
-        <app-loading-state label="Loading alerts…" />
+        <app-loading-state [label]="t().alerts.loading" />
       }
     </section>
   `,
@@ -88,6 +84,8 @@ import { AlertForm } from './alert-form';
   `,
 })
 export class AlertsPage {
+  protected readonly t = inject(I18n).t;
+  protected readonly format = inject(Formats);
   protected readonly store = inject(AlertStore);
   private readonly portfolios = inject(PortfolioApi);
   private readonly toasts = inject(ToastService);
@@ -110,8 +108,8 @@ export class AlertsPage {
     (instrument, referencePrice) => ({ ...instrument, referencePrice }),
   );
 
-  protected deleteLabel(alert: AlertView): string {
-    return `Delete alert ${alert.symbol} ${alert.direction.toLowerCase()} ${alert.targetPrice}`;
+  protected condition({ symbol, direction, targetPrice, currency }: AlertView): string {
+    return this.t().alerts.condition(symbol, direction, this.format.money(targetPrice, currency));
   }
 
   protected async remove(alert: AlertView): Promise<void> {
@@ -122,7 +120,7 @@ export class AlertsPage {
       if (error instanceof ApiError && error.status === 404) {
         this.store.reload(); // Already deleted, for example in another tab.
       } else {
-        this.toasts.error(describe(error));
+        this.toasts.error(describe(error, this.t()));
       }
     } finally {
       this.deleting.set(null);

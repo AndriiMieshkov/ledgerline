@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { roleGuard, signedInGuard, signedOutGuard } from './core/auth/auth.guards';
+import { page } from './core/i18n/page-title';
 
 /** Every feature is lazy-loaded; guards read roles from route data. */
 export const routes: Routes = [
@@ -7,42 +8,42 @@ export const routes: Routes = [
   {
     path: 'login',
     canMatch: [signedOutGuard],
-    title: 'Sign in · Ledgerline',
+    title: page('signIn'),
     loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage),
   },
   {
     path: 'portfolios',
     canMatch: [signedInGuard],
-    title: 'Portfolios · Ledgerline',
+    title: page('portfolios'),
     loadComponent: () => import('./features/portfolios/portfolios.page').then((m) => m.PortfoliosPage),
   },
   {
     path: 'portfolios/:portfolioId',
     canMatch: [signedInGuard],
-    title: 'Portfolio · Ledgerline',
+    title: page('portfolio'),
     loadComponent: () => import('./features/trading/portfolio-detail.page').then((m) => m.PortfolioDetailPage),
   },
   {
     path: 'trade',
     canMatch: [signedInGuard, roleGuard],
     data: { roles: ['trader'] },
-    title: 'Trade · Ledgerline',
+    title: page('trade'),
     loadComponent: () => import('./features/trade/trade.page').then((m) => m.TradePage),
   },
   {
     path: 'alerts',
     canMatch: [signedInGuard],
-    title: 'Price alerts · Ledgerline',
+    title: page('alerts'),
     loadComponent: () => import('./features/alerts/alerts.page').then((m) => m.AlertsPage),
   },
   {
     path: 'forbidden',
-    title: 'Not available · Ledgerline',
+    title: page('forbidden'),
     loadComponent: () => import('./features/errors/error-pages').then((m) => m.ForbiddenPage),
   },
   {
     path: '**',
-    title: 'Not found · Ledgerline',
+    title: page('notFound'),
     loadComponent: () => import('./features/errors/error-pages').then((m) => m.NotFoundPage),
   },
 ];

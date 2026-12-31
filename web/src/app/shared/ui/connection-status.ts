@@ -1,13 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18n } from '../../core/i18n/i18n';
 import { ConnectionStatus } from '../../core/market/price.model';
-
-const LABELS: Record<ConnectionStatus, string> = {
-  idle: '',
-  connecting: 'Connecting…',
-  live: 'Live',
-  reconnecting: 'Reconnecting…',
-  offline: 'Offline',
-};
 
 /** Price-stream state in words; the dot only repeats it, so colour is never the only signal. */
 @Component({
@@ -16,7 +9,7 @@ const LABELS: Record<ConnectionStatus, string> = {
     @if (label()) {
       <span class="status" [attr.data-status]="status()">
         <span class="dot" aria-hidden="true"></span>
-        <span class="visually-hidden">Prices: </span>{{ label() }}
+        <span class="visually-hidden">{{ t().shell.prices }} </span>{{ label() }}
       </span>
     }
   `,
@@ -49,6 +42,7 @@ const LABELS: Record<ConnectionStatus, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConnectionStatusBadge {
+  protected readonly t = inject(I18n).t;
   readonly status = input.required<ConnectionStatus>();
-  protected readonly label = computed(() => LABELS[this.status()]);
+  protected readonly label = computed(() => this.t().shell.status[this.status()]);
 }

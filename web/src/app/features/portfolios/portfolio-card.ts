@@ -1,6 +1,7 @@
-import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Formats } from '../../core/i18n/formats';
+import { I18n } from '../../core/i18n/i18n';
 import { PriceStore } from '../../core/market/price.store';
 import { withLivePrices } from './live-prices';
 import { PortfolioTrend } from './portfolio-trend';
@@ -11,7 +12,7 @@ import { totalPositions, valuePosition } from './positions';
 /** One portfolio at live prices. Its history loads when the card scrolls into view, not for a whole list at once. */
 @Component({
   selector: 'app-portfolio-card',
-  imports: [CurrencyPipe, PortfolioTrend, RouterLink],
+  imports: [PortfolioTrend, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let p = portfolio();
@@ -19,7 +20,9 @@ import { totalPositions, valuePosition } from './positions';
       <h2>
         <a [routerLink]="['/portfolios', p.id]">{{ p.name }}</a>
       </h2>
-      <p class="total"><span class="visually-hidden">Total value </span>{{ total() | currency: p.currency }}</p>
+      <p class="total">
+        <span class="visually-hidden">{{ t().portfolios.totalValue }} </span>{{ format.money(total(), p.currency) }}
+      </p>
       @defer (on viewport) {
         <app-portfolio-trend [portfolioId]="p.id" [currency]="p.currency" [total]="total()" [pricedAt]="pricedAt()" />
       } @placeholder {
@@ -27,15 +30,15 @@ import { totalPositions, valuePosition } from './positions';
       }
       <dl>
         <div>
-          <dt>Available cash</dt>
-          <dd>{{ p.availableCash | currency: p.currency }}</dd>
+          <dt>{{ t().common.availableCash }}</dt>
+          <dd>{{ format.money(p.availableCash, p.currency) }}</dd>
         </div>
         <div>
-          <dt>Unrealised P&amp;L</dt>
-          <dd [class.gain]="pnl() > 0" [class.loss]="pnl() < 0">{{ pnl() | currency: p.currency }}</dd>
+          <dt>{{ t().common.unrealisedPnl }}</dt>
+          <dd [class.gain]="pnl() > 0" [class.loss]="pnl() < 0">{{ format.money(pnl(), p.currency) }}</dd>
         </div>
         <div>
-          <dt>Holdings</dt>
+          <dt>{{ t().portfolios.holdings }}</dt>
           <dd>{{ holdings() }}</dd>
         </div>
       </dl>
@@ -138,6 +141,9 @@ import { totalPositions, valuePosition } from './positions';
   `,
 })
 export class PortfolioCard {
+  protected readonly t = inject(I18n).t;
+  protected readonly format = inject(Formats);
+
   readonly portfolio = input.required<PortfolioDetail>();
   /** When the portfolio was requested, in milliseconds since the epoch. */
   readonly requestedAt = input.required<number>();
@@ -157,6 +163,6 @@ export class PortfolioCard {
     const symbols = this.portfolio().positions.map((position) => position.symbol);
     return symbols.length > 3
       ? `${symbols.slice(0, 2).join(', ')} +${symbols.length - 2}`
-      : symbols.join(', ') || 'None';
+      : symbols.join(', ') || this.t().portfolios.noHoldings;
   });
 }

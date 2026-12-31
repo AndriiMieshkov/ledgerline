@@ -1,5 +1,6 @@
-import { CurrencyPipe, PercentPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { Formats } from '../../../core/i18n/formats';
+import { I18n } from '../../../core/i18n/i18n';
 import { AllocationPart } from '../portfolio-value';
 
 /**
@@ -8,10 +9,9 @@ import { AllocationPart } from '../portfolio-value';
  */
 @Component({
   selector: 'app-allocation-chart',
-  imports: [CurrencyPipe, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 id="allocation-title">Allocation</h2>
+    <h2 id="allocation-title">{{ t().value.allocation }}</h2>
     @if (parts().length) {
       <div class="bar" aria-hidden="true">
         @for (part of drawn(); track part.label) {
@@ -33,14 +33,14 @@ import { AllocationPart } from '../portfolio-value';
             (pointerleave)="active.set(null)"
           >
             <span class="swatch" [style.background]="part.colour" aria-hidden="true"></span>
-            <span class="name">{{ part.label }}</span>
-            <span class="value">{{ part.value | currency: currency() : 'symbol' : '1.0-0' }}</span>
-            <strong>{{ part.share | percent: '1.1-1' }}</strong>
+            <span class="name">{{ part.name }}</span>
+            <span class="value">{{ format.money(part.value, currency(), 0) }}</span>
+            <strong>{{ format.percent(part.share, 1) }}</strong>
           </li>
         }
       </ul>
     } @else {
-      <p class="hint">Nothing to show yet: this portfolio is empty.</p>
+      <p class="hint">{{ t().value.allocationEmpty }}</p>
     }
   `,
   styles: `
@@ -101,6 +101,9 @@ import { AllocationPart } from '../portfolio-value';
   `,
 })
 export class AllocationChart {
+  protected readonly t = inject(I18n).t;
+  protected readonly format = inject(Formats);
+
   readonly parts = input.required<readonly AllocationPart[]>();
   readonly currency = input.required<string>();
 
@@ -108,6 +111,7 @@ export class AllocationChart {
   protected readonly drawn = computed(() =>
     this.parts().map((part) => ({
       ...part,
+      name: part.slot === null ? this.t().value.cash : part.label === 'Other' ? this.t().value.other : part.label,
       colour: part.slot === null ? 'var(--chart-cash)' : `var(--chart-${part.slot + 1})`,
     })),
   );

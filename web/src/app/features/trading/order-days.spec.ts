@@ -29,8 +29,8 @@ describe('groupByDay', () => {
     );
 
     expect(days.map((day) => [day.name, day.orders.map((o) => o.id)])).toEqual([
-      ['Today', ['a', 'b']],
-      ['Yesterday', ['c']],
+      ['today', ['a', 'b']],
+      ['yesterday', ['c']],
       [null, ['d']],
     ]);
     expect(days[2].date).toBe(new Date(2026, 11, 27).getTime());

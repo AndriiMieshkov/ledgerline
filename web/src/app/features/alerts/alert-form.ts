@@ -1,11 +1,12 @@
-import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { form, FormField, FormRoot, min, required, validate, ValidationError } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { AlertDirection, isReached } from '../../core/alerts/alert.model';
 import { AlertStore } from '../../core/alerts/alert.store';
-import { describe } from '../../core/errors/global-error-handler';
+import { describe } from '../../core/errors/describe';
 import { ApiError } from '../../core/http/api-error';
+import { Formats } from '../../core/i18n/formats';
+import { I18n, Text } from '../../core/i18n/i18n';
 import { InstrumentView } from '../portfolios/portfolio.adapter';
 
 interface AlertModel {
@@ -19,36 +20,36 @@ const FIELDS = ['symbol', 'direction', 'targetPrice'] as const;
 /** Creates an alert. The rules mirror the server's, which stays the authority. */
 @Component({
   selector: 'app-alert-form',
-  imports: [CurrencyPipe, FormField, FormRoot],
+  imports: [FormField, FormRoot],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="panel" [formRoot]="alert" novalidate aria-labelledby="alert-form-title">
-      <h2 id="alert-form-title">New alert</h2>
+      <h2 id="alert-form-title">{{ t().alerts.new }}</h2>
       <div class="fields">
         <div class="field">
-          <label for="alert-symbol">Instrument</label>
+          <label for="alert-symbol">{{ t().common.instrument }}</label>
           <select id="alert-symbol" [formField]="alert.symbol">
-            <option value="" disabled>Choose…</option>
+            <option value="" disabled>{{ t().common.choose }}</option>
             @for (item of instruments(); track item.symbol) {
               <option [value]="item.symbol">{{ item.symbol }} · {{ item.name }}</option>
             }
           </select>
           @if (instrument(); as selected) {
-            <p class="hint">Now {{ selected.referencePrice | currency: selected.currency }}</p>
+            <p class="hint">{{ t().alerts.now(format.money(selected.referencePrice, selected.currency)) }}</p>
           }
           @if (alert.symbol().touched() && alert.symbol().invalid()) {
             <p class="field-error">{{ alert.symbol().errors()[0]?.message }}</p>
           }
         </div>
         <div class="field">
-          <label for="alert-direction">When the price is</label>
+          <label for="alert-direction">{{ t().alerts.when }}</label>
           <select id="alert-direction" [formField]="alert.direction">
-            <option value="Above">At or above</option>
-            <option value="Below">At or below</option>
+            <option value="Above">{{ t().alerts.direction.Above }}</option>
+            <option value="Below">{{ t().alerts.direction.Below }}</option>
           </select>
         </div>
         <div class="field">
-          <label for="alert-price">Target price</label>
+          <label for="alert-price">{{ t().alerts.target }}</label>
           <input id="alert-price" type="number" step="0.01" inputmode="decimal" [formField]="alert.targetPrice" />
           @if (alert.targetPrice().touched() && alert.targetPrice().invalid()) {
             <p class="field-error">{{ alert.targetPrice().errors()[0]?.message }}</p>
@@ -56,10 +57,10 @@ const FIELDS = ['symbol', 'direction', 'targetPrice'] as const;
         </div>
       </div>
       @if (failure(); as message) {
-        <p class="form-error" role="alert">{{ message }}</p>
+        <p class="form-error" role="alert">{{ message(t()) }}</p>
       }
       <button type="submit" class="primary" [disabled]="alert().submitting()">
-        {{ alert().submitting() ? 'Creating…' : 'Create alert' }}
+        {{ alert().submitting() ? t().alerts.creating : t().alerts.create }}
       </button>
     </form>
   `,
@@ -75,23 +76,25 @@ const FIELDS = ['symbol', 'direction', 'targetPrice'] as const;
 export class AlertForm {
   readonly instruments = input.required<readonly InstrumentView[]>();
 
+  protected readonly t = inject(I18n).t;
+  protected readonly format = inject(Formats);
   private readonly store = inject(AlertStore);
   private readonly model = signal<AlertModel>({ symbol: '', direction: 'Above', targetPrice: null });
 
-  protected readonly failure = signal<string | null>(null);
+  protected readonly failure = signal<Text | null>(null);
   protected readonly instrument = computed(() => this.instruments().find((i) => i.symbol === this.model().symbol));
 
   protected readonly alert = form(
     this.model,
     (path) => {
-      required(path.symbol, { message: 'Choose an instrument.' });
-      required(path.targetPrice, { message: 'Enter a price.' });
-      min(path.targetPrice, 0.0001, { message: 'The price must be positive.' });
+      required(path.symbol, { message: () => this.t().ticket.instrumentRequired });
+      required(path.targetPrice, { message: () => this.t().alerts.priceRequired });
+      min(path.targetPrice, 0.0001, { message: () => this.t().alerts.pricePositive });
       validate(path.targetPrice, ({ value, valueOf }) => {
         const target = value();
         const now = this.instrument()?.referencePrice;
         return target !== null && now !== undefined && isReached(valueOf(path.direction), target, now)
-          ? { kind: 'reached', message: 'The price has already reached this level.' }
+          ? { kind: 'reached', message: this.t().alerts.alreadyReached }
           : undefined;
       });
     },
@@ -109,10 +112,14 @@ export class AlertForm {
     } catch (error) {
       const errors = error instanceof ApiError ? error.fieldErrors : {};
       const onFields = FIELDS.flatMap((field) =>
-        (errors[field] ?? []).map((message) => ({ kind: 'server', message, fieldTree: this.alert[field] })),
+        (errors[field] ?? []).map((text) => ({
+          kind: 'server',
+          message: this.t().errors.field(text),
+          fieldTree: this.alert[field],
+        })),
       );
       if (onFields.length === 0) {
-        this.failure.set(describe(error));
+        this.failure.set((t) => describe(error, t));
       }
 
       return onFields.length ? onFields : undefined;

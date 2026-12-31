@@ -1,29 +1,26 @@
-import { CurrencyPipe, DatePipe, PercentPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { ValueRange } from '../../core/api/generated/models';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { Formats } from '../../core/i18n/formats';
+import { I18n } from '../../core/i18n/i18n';
 import { RangeChange } from './live-value-history';
-
-const PAST: Readonly<Record<ValueRange, string>> = { Hour: 'past hour', Day: 'past day', Week: 'past week' };
 
 /** Presentational: a gain or loss in words, with an arrow and a colour that only repeat them. */
 @Component({
   selector: 'app-value-change',
-  imports: [CurrencyPipe, DatePipe, PercentPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let c = change();
     <p data-testid="value-change" [class.gain]="c.amount > 0" [class.loss]="c.amount < 0">
       @if (c.amount !== 0) {
         <span class="arrow" aria-hidden="true">{{ c.amount > 0 ? '▲' : '▼' }}</span>
-        <span class="visually-hidden">{{ c.amount > 0 ? 'Up' : 'Down' }}</span>
+        <span class="visually-hidden">{{ c.amount > 0 ? t().value.up : t().value.down }}</span>
       }
-      {{ abs(c.amount) | currency: currency() }}
-      ({{ abs(c.ratio) | percent: '1.2-2' }})
+      {{ format.money(abs(c.amount), currency()) }}
+      ({{ format.percent(abs(c.ratio), 2) }})
       <span class="period">
         @if (c.isWholeRange) {
-          {{ past[c.range] }}
+          {{ t().value.past[c.range] }}
         } @else {
-          since {{ c.since | date: 'd MMM, HH:mm' }}
+          {{ t().value.since(format.date(c.since, 'dayTime')) }}
         }
       </span>
     </p>
@@ -54,6 +51,7 @@ export class ValueChangeLine {
   readonly change = input.required<RangeChange>();
   readonly currency = input.required<string>();
 
-  protected readonly past = PAST;
+  protected readonly t = inject(I18n).t;
+  protected readonly format = inject(Formats);
   protected readonly abs = Math.abs;
 }

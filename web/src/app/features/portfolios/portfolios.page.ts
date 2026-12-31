@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { describe } from '../../core/errors/global-error-handler';
+import { describe } from '../../core/errors/describe';
+import { I18n } from '../../core/i18n/i18n';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { LoadingState } from '../../shared/ui/loading-state';
 import { MarketPrices } from './market-prices';
@@ -14,28 +15,29 @@ import { timed } from './timed';
   imports: [EmptyState, LoadingState, MarketPrices, PortfolioList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>Portfolios</h1>
+    <h1>{{ t().portfolios.title }}</h1>
     @if (portfolios.isLoading()) {
-      <app-loading-state label="Loading portfolios…" />
+      <app-loading-state [label]="t().portfolios.loading" />
     } @else if (portfolios.error(); as error) {
-      <app-empty-state title="Portfolios could not be loaded" [message]="message(error)" tone="problem">
-        <button type="button" (click)="portfolios.reload()">Try again</button>
+      <app-empty-state [title]="t().portfolios.failed" [message]="message(error)" tone="problem">
+        <button type="button" (click)="portfolios.reload()">{{ t().common.tryAgain }}</button>
       </app-empty-state>
     } @else if (portfolios.value()?.length) {
       <app-portfolio-list [portfolios]="portfolios.value()!" [requestedAt]="requestedAt()" />
     } @else {
-      <app-empty-state title="No portfolios yet" message="Portfolios you own will appear here." />
+      <app-empty-state [title]="t().portfolios.emptyTitle" [message]="t().portfolios.emptyMessage" />
     }
     <app-market-prices />
   `,
 })
 export class PortfoliosPage {
+  protected readonly t = inject(I18n).t;
   private readonly api = inject(PortfolioApi);
 
   protected readonly requestedAt = signal(0);
   protected readonly portfolios = rxResource({ stream: () => timed(this.api.list(), this.requestedAt) });
 
   protected message(error: unknown): string {
-    return describe(error);
+    return describe(error, this.t());
   }
 }

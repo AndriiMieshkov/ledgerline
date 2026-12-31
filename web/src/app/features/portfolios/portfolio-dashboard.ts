@@ -1,6 +1,7 @@
-import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { ValueRange } from '../../core/api/generated/models';
+import { Formats } from '../../core/i18n/formats';
+import { I18n } from '../../core/i18n/i18n';
 import { AllocationChart } from './charts/allocation-chart';
 import { ValueChart } from './charts/value-chart';
 import { liveValueHistory } from './live-value-history';
@@ -15,13 +16,13 @@ import { ValueChangeLine } from './value-change';
  */
 @Component({
   selector: 'app-portfolio-dashboard',
-  imports: [AllocationChart, CurrencyPipe, ValueChangeLine, ValueChart],
+  imports: [AllocationChart, ValueChangeLine, ValueChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="total">
-      <p class="label" id="total-label">Total value</p>
+      <p class="label" id="total-label">{{ t().portfolios.totalValue }}</p>
       <p class="amount" data-testid="total-value" aria-labelledby="total-label">
-        {{ total() | currency: portfolio().currency }}
+        {{ format.money(total(), portfolio().currency) }}
       </p>
       @if (history.change(); as change) {
         <app-value-change class="change" [change]="change" [currency]="portfolio().currency" />
@@ -78,6 +79,9 @@ import { ValueChangeLine } from './value-change';
   `,
 })
 export class PortfolioDashboard {
+  protected readonly t = inject(I18n).t;
+  protected readonly format = inject(Formats);
+
   readonly portfolio = input.required<PortfolioDetail>();
   /** The portfolio's positions at live prices. */
   readonly positions = input.required<readonly PositionView[]>();

@@ -14,6 +14,8 @@ import {
   tap,
 } from 'rxjs';
 import { CreateAlertRequest } from '../api/generated/models';
+import { Formats } from '../i18n/formats';
+import { I18n } from '../i18n/i18n';
 import { PriceStore } from '../market/price.store';
 import { onReconnect, TickWatch } from '../market/tick-watch';
 import { ToastService } from '../ui/toast.service';
@@ -41,60 +43,72 @@ export const AlertStore = signalStore(
   { providedIn: 'root' },
   withState<AlertState>(initial),
   withProps(() => ({ _reloads: new Subject<void>(), _watch: new TickWatch() })),
-  withMethods((store, api = inject(AlertApi), toasts = inject(ToastService)) => {
-    const received = (alerts: readonly AlertView[]): void => {
-      const active = new Set((store.alerts() ?? []).filter((a) => a.triggeredAt === null).map((a) => a.id));
-      patchState(store, { alerts, failed: false });
-      alerts
-        .filter((a) => a.triggeredAt !== null && active.has(a.id))
-        .forEach((a) => toasts.show('info', describeTrigger(a), TOAST_MS));
-    };
+  withMethods(
+    (store, api = inject(AlertApi), toasts = inject(ToastService), i18n = inject(I18n), format = inject(Formats)) => {
+      const describeTrigger = ({ symbol, direction, targetPrice, triggeredPrice, currency }: AlertView): string =>
+        i18n
+          .t()
+          .alerts.toast(
+            symbol,
+            format.money(triggeredPrice ?? targetPrice, currency),
+            direction,
+            format.money(targetPrice, currency),
+          );
 
-    return {
-      /** Loads the alerts of the signed-in user and forgets them on sign-out. */
-      follow: rxMethod<string | null>(
-        pipe(
-          distinctUntilChanged(),
-          tap(() => patchState(store, initial)),
-          switchMap((userId) => (userId === null ? EMPTY : store._reloads.pipe(startWith(undefined)))),
-          // A newer request replaces an older one, so an answer from before a change is never shown.
-          switchMap(() =>
-            api.list().pipe(
-              tap(received),
-              catchError(() => {
-                patchState(store, ({ alerts }) => ({ failed: alerts === null }));
-                return EMPTY;
-              }),
+      const received = (alerts: readonly AlertView[]): void => {
+        const active = new Set((store.alerts() ?? []).filter((a) => a.triggeredAt === null).map((a) => a.id));
+        patchState(store, { alerts, failed: false });
+        alerts
+          .filter((a) => a.triggeredAt !== null && active.has(a.id))
+          .forEach((a) => toasts.show('info', describeTrigger(a), TOAST_MS));
+      };
+
+      return {
+        /** Loads the alerts of the signed-in user and forgets them on sign-out. */
+        follow: rxMethod<string | null>(
+          pipe(
+            distinctUntilChanged(),
+            tap(() => patchState(store, initial)),
+            switchMap((userId) => (userId === null ? EMPTY : store._reloads.pipe(startWith(undefined)))),
+            // A newer request replaces an older one, so an answer from before a change is never shown.
+            switchMap(() =>
+              api.list().pipe(
+                tap(received),
+                catchError(() => {
+                  patchState(store, ({ alerts }) => ({ failed: alerts === null }));
+                  return EMPTY;
+                }),
+              ),
             ),
           ),
         ),
-      ),
 
-      reload(): void {
-        store._reloads.next();
-      },
+        reload(): void {
+          store._reloads.next();
+        },
 
-      create(request: CreateAlertRequest): Observable<AlertView> {
-        return api.create(request).pipe(
-          tap((alert) => {
-            // Known at once, so it is announced even if the next tick triggers it.
-            patchState(store, ({ alerts }) => ({ alerts: [alert, ...(alerts ?? [])] }));
-            store._reloads.next();
-          }),
-        );
-      },
+        create(request: CreateAlertRequest): Observable<AlertView> {
+          return api.create(request).pipe(
+            tap((alert) => {
+              // Known at once, so it is announced even if the next tick triggers it.
+              patchState(store, ({ alerts }) => ({ alerts: [alert, ...(alerts ?? [])] }));
+              store._reloads.next();
+            }),
+          );
+        },
 
-      remove(alertId: string): Observable<void> {
-        return api.delete(alertId).pipe(
-          tap(() => {
-            patchState(store, ({ alerts }) => ({ alerts: alerts?.filter((a) => a.id !== alertId) ?? null }));
-            store._reloads.next();
-          }),
-          map(() => undefined),
-        );
-      },
-    };
-  }),
+        remove(alertId: string): Observable<void> {
+          return api.delete(alertId).pipe(
+            tap(() => {
+              patchState(store, ({ alerts }) => ({ alerts: alerts?.filter((a) => a.id !== alertId) ?? null }));
+              store._reloads.next();
+            }),
+            map(() => undefined),
+          );
+        },
+      };
+    },
+  ),
   withHooks({
     onInit(store, prices = inject(PriceStore)) {
       effect(() => {
@@ -108,9 +122,3 @@ export const AlertStore = signalStore(
     },
   }),
 );
-
-function describeTrigger(alert: AlertView): string {
-  const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: alert.currency });
-  const target = `${alert.direction.toLowerCase()} ${money.format(alert.targetPrice)}`;
-  return `${alert.symbol} reached ${money.format(alert.triggeredPrice ?? alert.targetPrice)} (your alert: ${target}).`;
-}

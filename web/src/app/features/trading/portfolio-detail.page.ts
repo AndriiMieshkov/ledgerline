@@ -1,4 +1,3 @@
-import { CurrencyPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,7 +13,9 @@ import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, EMPTY, exhaustMap, firstValueFrom, forkJoin, Observable, of, Subject, switchMap, tap } from 'rxjs';
 import { SessionStore } from '../../core/auth/session.store';
-import { describe } from '../../core/errors/global-error-handler';
+import { describe } from '../../core/errors/describe';
+import { Formats } from '../../core/i18n/formats';
+import { I18n } from '../../core/i18n/i18n';
 import { ApiError } from '../../core/http/api-error';
 import { PriceStore } from '../../core/market/price.store';
 import { onReconnect, TickWatch } from '../../core/market/tick-watch';
@@ -31,6 +32,7 @@ import { totalPositions, valuePosition } from '../portfolios/positions';
 import { timed } from '../portfolios/timed';
 import { dueOrders } from './marketable';
 import { OrderHistory } from './order-history';
+import { orderText } from './order-text';
 import { OrderTicket } from './order-ticket';
 
 interface OrderQuery {
@@ -47,17 +49,7 @@ interface OrderQuery {
  */
 @Component({
   selector: 'app-portfolio-detail-page',
-  imports: [
-    CurrencyPipe,
-    RouterLink,
-    EmptyState,
-    Icon,
-    LoadingState,
-    OrderHistory,
-    OrderTicket,
-    PortfolioDashboard,
-    PositionsTable,
-  ],
+  imports: [RouterLink, EmptyState, Icon, LoadingState, OrderHistory, OrderTicket, PortfolioDashboard, PositionsTable],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './portfolio-detail.page.html',
   styleUrl: './portfolio-detail.page.scss',
@@ -66,6 +58,8 @@ export class PortfolioDetailPage {
   /** From the route (component input binding). */
   readonly portfolioId = input.required<string>();
 
+  protected readonly t = inject(I18n).t;
+  protected readonly format = inject(Formats);
   private readonly api = inject(PortfolioApi);
   private readonly session = inject(SessionStore);
   private readonly toasts = inject(ToastService);
@@ -205,13 +199,13 @@ export class PortfolioDetailPage {
     this.cancelling.set(order.id);
     try {
       await firstValueFrom(this.api.cancelOrder(order));
-      this.toasts.success(`Cancelled ${order.side.toLowerCase()} ${order.quantity} ${order.symbol}.`);
+      this.toasts.success(this.t().orders.cancelledToast(orderText(order, this.format)));
       this.reload();
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         this.stale.set(true);
       } else {
-        this.toasts.error(describe(error));
+        this.toasts.error(describe(error, this.t()));
       }
     } finally {
       this.cancelling.set(null);
@@ -219,7 +213,7 @@ export class PortfolioDetailPage {
   }
 
   protected message(error: unknown): string {
-    return describe(error);
+    return describe(error, this.t());
   }
 
   /**
@@ -266,7 +260,7 @@ export class PortfolioDetailPage {
       tap((orders) =>
         orders
           .filter((order) => order.status === 'Filled')
-          .forEach((order) => this.toasts.success(`${order.side} ${order.quantity} ${order.symbol} filled.`)),
+          .forEach((order) => this.toasts.success(this.t().orders.filledToast(orderText(order, this.format), null))),
       ),
     );
   }

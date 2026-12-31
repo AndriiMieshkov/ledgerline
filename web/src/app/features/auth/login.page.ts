@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthFacade } from '../../core/auth/auth.facade';
 import { safeReturnUrl } from '../../core/auth/auth.guards';
+import { I18n, Text } from '../../core/i18n/i18n';
 import { ApiError } from '../../core/http/api-error';
 
 @Component({
@@ -17,19 +18,20 @@ export class LoginPage {
   /** From the query string (component input binding); validated before use. */
   readonly returnUrl = input<string>();
 
+  protected readonly t = inject(I18n).t;
   private readonly auth = inject(AuthFacade);
   private readonly router = inject(Router);
 
-  protected readonly failure = signal<string | null>(null);
+  protected readonly failure = signal<Text | null>(null);
 
   private readonly credentials = signal({ email: '', password: '' });
 
   protected readonly loginForm = form(
     this.credentials,
     (path) => {
-      required(path.email, { message: 'Enter your email.' });
-      email(path.email, { message: 'Enter a valid email address.' });
-      required(path.password, { message: 'Enter your password.' });
+      required(path.email, { message: () => this.t().signIn.emailRequired });
+      email(path.email, { message: () => this.t().signIn.emailInvalid });
+      required(path.password, { message: () => this.t().signIn.passwordRequired });
     },
     { submission: { action: () => this.signIn() } },
   );
@@ -46,10 +48,9 @@ export class LoginPage {
   }
 }
 
-function messageFor(error: unknown): string {
-  if (error instanceof ApiError && (error.status === 401 || error.status === 429)) {
-    return error.title;
-  }
-
-  return error instanceof ApiError && error.status === 0 ? error.title : 'Sign-in failed. Please try again.';
+/** Wrong credentials, too many attempts and no connection explain themselves; the rest stays vague. */
+function messageFor(error: unknown): Text {
+  return error instanceof ApiError && [0, 401, 429].includes(error.status)
+    ? (t) => t.errors.api(error.code, error.title)
+    : (t) => t.signIn.failed;
 }

@@ -1,6 +1,8 @@
 import { ScrollingModule } from '@angular/cdk/scrolling';
-import { CurrencyPipe, DecimalPipe, PercentPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { Formats } from '../../core/i18n/formats';
+import { I18n } from '../../core/i18n/i18n';
+import { Messages } from '../../core/i18n/messages.en';
 import { LivePrice } from './live-price';
 import { PositionView } from './portfolio.adapter';
 import {
@@ -16,18 +18,19 @@ import {
 const ROW_HEIGHT = 44;
 const MAX_VISIBLE_ROWS = 10;
 
-interface Column {
-  readonly key: PositionSortKey | null;
-  readonly label: string;
-}
+type ColumnName = Extract<
+  keyof Messages['positions'],
+  'symbol' | 'quantity' | 'averageCost' | 'price' | 'value' | 'pnl'
+>;
 
-const COLUMNS: readonly Column[] = [
-  { key: 'symbol', label: 'Symbol' },
-  { key: 'quantity', label: 'Quantity' },
-  { key: null, label: 'Avg cost' },
-  { key: null, label: 'Price' },
-  { key: 'marketValue', label: 'Value' },
-  { key: 'unrealisedPnl', label: 'P&L' },
+/** `sort` is null for a column that cannot be sorted by. */
+const COLUMNS: readonly { readonly name: ColumnName; readonly sort: PositionSortKey | null }[] = [
+  { name: 'symbol', sort: 'symbol' },
+  { name: 'quantity', sort: 'quantity' },
+  { name: 'averageCost', sort: null },
+  { name: 'price', sort: null },
+  { name: 'value', sort: 'marketValue' },
+  { name: 'pnl', sort: 'unrealisedPnl' },
 ];
 
 /**
@@ -36,33 +39,33 @@ const COLUMNS: readonly Column[] = [
  */
 @Component({
   selector: 'app-positions-table',
-  imports: [ScrollingModule, CurrencyPipe, DecimalPipe, LivePrice, PercentPipe],
+  imports: [ScrollingModule, LivePrice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="toolbar">
-      <label for="position-filter">Filter</label>
+      <label for="position-filter">{{ t().positions.filter }}</label>
       <input
         id="position-filter"
         type="search"
-        placeholder="Symbol"
+        [placeholder]="t().positions.symbol"
         autocomplete="off"
         [value]="filter()"
         (input)="filter.set($any($event.target).value)"
       />
-      <span class="count">{{ rows().length }} of {{ valued().length }}</span>
+      <span class="count">{{ t().positions.count(format.number(rows().length), format.number(valued().length)) }}</span>
     </div>
 
     <div class="scroller panel">
-      <div class="table" role="table" aria-label="Positions" [attr.aria-rowcount]="rows().length + 1">
+      <div class="table" role="table" [attr.aria-label]="t().positions.title" [attr.aria-rowcount]="rows().length + 1">
         <div class="row head" role="row">
-          @for (column of columns; track column.label) {
-            <span role="columnheader" [attr.aria-sort]="ariaSort(column.key)">
-              @if (column.key; as key) {
+          @for (column of columns; track column.name) {
+            <span role="columnheader" [attr.aria-sort]="ariaSort(column.sort)">
+              @if (column.sort; as key) {
                 <button type="button" class="sort" (click)="sortBy(key)">
-                  {{ column.label }}<span aria-hidden="true">{{ arrow(key) }}</span>
+                  {{ t().positions[column.name] }}<span aria-hidden="true">{{ arrow(key) }}</span>
                 </button>
               } @else {
-                {{ column.label }}
+                {{ t().positions[column.name] }}
               }
             </span>
           }
@@ -78,39 +81,39 @@ const COLUMNS: readonly Column[] = [
             >
               <span role="cell" class="symbol">{{ row.symbol }}</span>
               <span role="cell">
-                {{ row.quantity | number }}
+                {{ format.number(row.quantity) }}
                 @if (row.reservedQuantity) {
-                  <small class="muted">({{ row.reservedQuantity | number }} reserved)</small>
+                  <small class="muted">{{ t().positions.reserved(format.number(row.reservedQuantity)) }}</small>
                 }
               </span>
-              <span role="cell">{{ row.averageCost | currency: currency() }}</span>
+              <span role="cell">{{ format.money(row.averageCost, currency()) }}</span>
               <span role="cell">
                 <app-live-price [symbol]="row.symbol" [price]="row.marketPrice" [currency]="currency()" />
               </span>
-              <span role="cell">{{ row.marketValue | currency: currency() }}</span>
+              <span role="cell">{{ format.money(row.marketValue, currency()) }}</span>
               <span role="cell" class="pnl" [class.gain]="row.unrealisedPnl > 0" [class.loss]="row.unrealisedPnl < 0">
-                {{ row.unrealisedPnl | currency: currency() }}
-                <small>{{ row.unrealisedPnlRatio | percent: '1.1-1' }}</small>
+                {{ format.money(row.unrealisedPnl, currency()) }}
+                <small>{{ format.percent(row.unrealisedPnlRatio, 1) }}</small>
               </span>
             </div>
           </cdk-virtual-scroll-viewport>
         } @else {
-          <p class="none">{{ valued().length ? 'No positions match the filter.' : 'No positions yet.' }}</p>
+          <p class="none">{{ valued().length ? t().positions.noMatch : t().positions.empty }}</p>
         }
 
         <div class="row foot" role="row">
-          <span role="cell">Total</span>
+          <span role="cell">{{ t().positions.total }}</span>
           <span role="cell"></span>
           <span role="cell"></span>
           <span role="cell"></span>
-          <span role="cell" class="total">{{ totals().marketValue | currency: currency() }}</span>
+          <span role="cell" class="total">{{ format.money(totals().marketValue, currency()) }}</span>
           <span
             role="cell"
             class="pnl total"
             [class.gain]="totals().unrealisedPnl > 0"
             [class.loss]="totals().unrealisedPnl < 0"
           >
-            {{ totals().unrealisedPnl | currency: currency() }}
+            {{ format.money(totals().unrealisedPnl, currency()) }}
           </span>
         </div>
       </div>
@@ -206,6 +209,9 @@ const COLUMNS: readonly Column[] = [
   `,
 })
 export class PositionsTable {
+  protected readonly t = inject(I18n).t;
+  protected readonly format = inject(Formats);
+
   readonly positions = input.required<readonly PositionView[]>();
   readonly currency = input.required<string>();
 

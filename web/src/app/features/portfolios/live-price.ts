@@ -1,5 +1,6 @@
-import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, linkedSignal } from '@angular/core';
+import { Formats } from '../../core/i18n/formats';
+import { I18n } from '../../core/i18n/i18n';
 
 interface Move {
   readonly symbol: string;
@@ -13,16 +14,15 @@ interface Move {
 /** A price with its last move: an arrow and a word say the direction, the short tint repeats it. */
 @Component({
   selector: 'app-live-price',
-  imports: [CurrencyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (move of [move()]; track move.count) {
       <span class="price" [attr.data-move]="move.direction">
         @if (move.direction) {
           <span class="arrow" aria-hidden="true">{{ move.direction === 'up' ? '▲' : '▼' }}</span>
-          <span class="visually-hidden">{{ move.direction }} to </span>
+          <span class="visually-hidden">{{ t().portfolios.movedTo[move.direction] }} </span>
         }
-        {{ move.price | currency: currency() }}
+        {{ format.money(move.price, currency()) }}
       </span>
     }
   `,
@@ -61,6 +61,9 @@ interface Move {
   `,
 })
 export class LivePrice {
+  protected readonly t = inject(I18n).t;
+  protected readonly format = inject(Formats);
+
   readonly symbol = input.required<string>();
   readonly price = input.required<number>();
   readonly currency = input.required<string>();

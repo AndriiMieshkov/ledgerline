@@ -1,6 +1,7 @@
 import { ErrorHandler, inject, Injectable } from '@angular/core';
-import { ApiError } from '../http/api-error';
+import { I18n } from '../i18n/i18n';
 import { ToastService } from '../ui/toast.service';
+import { describe } from './describe';
 
 /**
  * Last line for errors nothing else handled: logs them and tells the user, with the correlation id
@@ -8,18 +9,11 @@ import { ToastService } from '../ui/toast.service';
  */
 @Injectable()
 export class GlobalErrorHandler implements ErrorHandler {
+  private readonly i18n = inject(I18n);
   private readonly toasts = inject(ToastService);
 
   handleError(error: unknown): void {
     console.error(error);
-    this.toasts.error(describe(error));
+    this.toasts.error(describe(error, this.i18n.t()));
   }
-}
-
-export function describe(error: unknown): string {
-  if (error instanceof ApiError) {
-    return error.correlationId ? `${error.title} (ref ${error.correlationId})` : error.title;
-  }
-
-  return 'Something went wrong. Please try again.';
 }
