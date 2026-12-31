@@ -16,45 +16,6 @@ h2 {
   margin: 0;
 }
 
-/* One control with three positions; the radios inside keep arrow-key behaviour. */
-.ranges {
-  display: flex;
-  margin: 0;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--background);
-}
-
-.ranges label {
-  position: relative;
-  cursor: pointer;
-}
-
-.ranges span {
-  display: block;
-  min-width: 2.75rem;
-  padding: 0.2rem var(--space-2);
-  border-radius: calc(var(--radius-md) - 2px);
-  color: var(--muted);
-  text-align: center;
-}
-
-.ranges span:hover {
-  color: var(--text);
-}
-
-.ranges input:checked + span {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 2px var(--shadow);
-}
-
-.ranges input:focus-visible + span {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
 .chart {
   position: relative;
   display: grid;

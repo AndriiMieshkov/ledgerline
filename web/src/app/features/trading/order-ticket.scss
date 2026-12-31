@@ -13,7 +13,30 @@ h2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: var(--space-3);
+  column-gap: var(--space-3);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.side {
+  margin-bottom: var(--space-4);
+}
+
+.side label > span {
+  padding-block: 0.45rem;
+  font-weight: 600;
+}
+
+.side [data-side='Buy'] input:checked + span {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.side [data-side='Sell'] input:checked + span {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .summary {

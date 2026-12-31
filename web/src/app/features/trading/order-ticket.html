@@ -1,7 +1,9 @@
 <form class="panel" [formRoot]="ticket" novalidate aria-labelledby="ticket-title">
   <header>
     <h2 id="ticket-title">New order</h2>
-    <button type="button" class="link" (click)="close()" aria-label="Close the order ticket">Close</button>
+    <button type="button" class="link" (click)="close()" aria-label="Close the order ticket">
+      <app-icon name="close" />
+    </button>
   </header>
 
   <div class="field">
@@ -20,14 +22,17 @@
     }
   </div>
 
+  <fieldset class="segmented side">
+    <legend class="visually-hidden">Side</legend>
+    @for (side of sides; track side) {
+      <label [attr.data-side]="side">
+        <input type="radio" class="visually-hidden" [value]="side" [formField]="ticket.side" />
+        <span>{{ side }}</span>
+      </label>
+    }
+  </fieldset>
+
   <div class="row">
-    <div class="field">
-      <label for="ticket-side">Side</label>
-      <select id="ticket-side" [formField]="ticket.side">
-        <option value="Buy">Buy</option>
-        <option value="Sell">Sell</option>
-      </select>
-    </div>
     <div class="field">
       <label for="ticket-type">Type</label>
       <select id="ticket-type" [formField]="ticket.type">
@@ -35,9 +40,6 @@
         <option value="Limit">Limit</option>
       </select>
     </div>
-  </div>
-
-  <div class="row">
     <div class="field">
       <label for="ticket-quantity">Quantity</label>
       <input id="ticket-quantity" type="number" step="1" inputmode="numeric" [formField]="ticket.quantity" />
@@ -46,7 +48,7 @@
       }
     </div>
     @if (isLimit()) {
-      <div class="field">
+      <div class="field wide">
         <label for="ticket-limit">Limit price</label>
         <input id="ticket-limit" type="number" step="0.01" inputmode="decimal" [formField]="ticket.limitPrice" />
         @if (ticket.limitPrice().touched() && ticket.limitPrice().invalid()) {

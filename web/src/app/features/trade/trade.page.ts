@@ -1,15 +1,17 @@
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { describe } from '../../core/errors/global-error-handler';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { LoadingState } from '../../shared/ui/loading-state';
+import { PortfolioList } from '../portfolios/portfolio-list';
 import { PortfolioApi } from '../portfolios/portfolio.api';
+import { timed } from '../portfolios/timed';
 
 /** Trader entry point: opens the only portfolio straight away, or asks which one to trade in. */
 @Component({
   selector: 'app-trade-page',
-  imports: [EmptyState, LoadingState, RouterLink],
+  imports: [EmptyState, LoadingState, PortfolioList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Trade</h1>
@@ -20,11 +22,7 @@ import { PortfolioApi } from '../portfolios/portfolio.api';
     } @else if (portfolios.hasValue()) {
       @if (portfolios.value().length) {
         <p>Choose a portfolio to trade in.</p>
-        <ul>
-          @for (portfolio of portfolios.value(); track portfolio.id) {
-            <li><a [routerLink]="['/portfolios', portfolio.id]">{{ portfolio.name }}</a></li>
-          }
-        </ul>
+        <app-portfolio-list [portfolios]="portfolios.value()" [requestedAt]="requestedAt()" />
       } @else {
         <app-empty-state title="No portfolio to trade in" message="Portfolios you own will appear here." />
       }
@@ -37,7 +35,8 @@ export class TradePage {
   private readonly api = inject(PortfolioApi);
   private readonly router = inject(Router);
 
-  protected readonly portfolios = rxResource({ stream: () => this.api.list() });
+  protected readonly requestedAt = signal(0);
+  protected readonly portfolios = rxResource({ stream: () => timed(this.api.list(), this.requestedAt) });
 
   constructor() {
     effect(() => {

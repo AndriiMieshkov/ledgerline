@@ -1,4 +1,6 @@
-<p class="back"><a routerLink="/portfolios">← Portfolios</a></p>
+<p class="back">
+  <a routerLink="/portfolios"><app-icon name="arrow-left" />Portfolios</a>
+</p>
 
 @if (portfolio.error(); as error) {
   <app-empty-state title="This portfolio could not be loaded" [message]="message(error)" tone="problem">
@@ -8,7 +10,7 @@
   <header class="title">
     <h1>{{ p.name }}</h1>
     @if (canTrade() && !ticketOpen()) {
-      <button type="button" class="primary" (click)="openTicket()">New order</button>
+      <button type="button" class="primary" (click)="openTicket()"><app-icon name="plus" />New order</button>
     }
   </header>
 
@@ -55,13 +57,18 @@
           <app-empty-state title="Orders could not be loaded" [message]="message(error)" tone="problem">
             <button type="button" (click)="orders.reload()">Try again</button>
           </app-empty-state>
-        } @else if (orders.hasValue()) {
+        } @else if (shownOrders().page; as page) {
           <app-order-history
-            [orders]="orders.value()"
+            [page]="page"
+            [filter]="orderQuery().filter"
+            [openCount]="openCount()"
+            [loading]="orders.status() === 'loading'"
             [currency]="p.currency"
             [canCancel]="canTrade()"
             [cancelling]="cancelling()"
             (cancelOrder)="cancel($event)"
+            (filterChange)="showFilter($event)"
+            (pageChange)="showPage($event)"
           />
         } @else {
           <app-loading-state label="Loading orders…" />

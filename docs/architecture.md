@@ -158,6 +158,21 @@ is described by the list under it.
 In Development the demo portfolios start with holdings and a simulated week of history, walked back
 from the current prices (`DemoPortfolio`).
 
+The Portfolios page shows the past day on every card. A card asks for its history when it scrolls
+into view, so a long list (an admin sees every portfolio) does not send one request per portfolio at
+once.
+
+## Order history in the browser
+
+The portfolio page keeps two lists of orders apart:
+
+- **The history** is one page of ten, filtered and paged by the API.
+- **The open orders** (up to 100) decide whether a tick may have filled something. They cannot come
+  from the history, because its page or filter may hide them.
+
+When an order leaves the open list, the page reads that order again before it says "filled": it may
+have been cancelled in another tab.
+
 ## Idempotency
 
 `POST /api/v1/orders` requires an `Idempotency-Key` header (letters, digits, `._:-`, up to 100).

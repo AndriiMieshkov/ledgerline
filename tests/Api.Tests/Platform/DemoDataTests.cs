@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Ledgerline.Application.Abstractions;
+using Ledgerline.Domain.Orders;
 using Ledgerline.Infrastructure.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
@@ -42,6 +43,10 @@ public sealed class DemoDataTests(ApiFactory api)
         var values = await api.QueryAsync(db => db.ValueSnapshots.AsNoTracking()
             .Where(s => s.PortfolioId == portfolio.Id).OrderBy(s => s.TakenAt).ToListAsync(Ct));
 
+        var states = await api.QueryAsync(db => db.Orders.AsNoTracking()
+            .Where(o => o.PortfolioId == portfolio.Id).Select(o => o.Status).Distinct().ToListAsync(Ct));
+
+        Assert.Equal([OrderStatus.Accepted, OrderStatus.Filled, OrderStatus.Cancelled], states.Order());
         Assert.Equal(4, portfolio.Positions.Count);
         Assert.InRange(values[^1].TakenAt - values[0].TakenAt, TimeSpan.FromDays(6.9), TimeSpan.FromDays(7));
         var prices = await api.QueryAsync(async db => (await db.Instruments.AsNoTracking().ToListAsync(Ct)).ToDictionary(i => i.Symbol, i => i.ReferencePrice));

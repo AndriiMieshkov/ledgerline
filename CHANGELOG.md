@@ -11,12 +11,16 @@ and versions follow [Semantic Versioning](https://semver.org/).
   chart and the allocation between holdings and cash. All of it follows the live prices.
 - `GET /api/v1/portfolios/{id}/value-history`. The server stores each portfolio's value every minute
   and keeps a week.
-- Demo portfolios start with holdings and a week of simulated history.
+- Portfolio cards show the live total, the past day's gain or loss and a small trend line, and the
+  Portfolios page lists every instrument with its live price.
+- The order history can be filtered by state, is grouped by day and loads page by page.
+- Demo portfolios start with holdings, orders in every state and a week of simulated history.
 - Light and dark themes. The app follows the system theme until the user switches it in the header.
 
 ### Changed
 
 - A new visual design built on shared design tokens, with layouts that fit narrow screens.
+- The order ticket has separate Buy and Sell buttons, and the app uses one set of icons.
 - Dropdowns have their own design, including the open list in browsers that support it.
 - The app uses the open-source typeface Instrument Sans, served from its own origin.
 

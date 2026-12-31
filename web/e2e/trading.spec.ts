@@ -15,6 +15,9 @@ async function msftShares(page: Page): Promise<number> {
 // Also covers the dashboard: sign-in allows five attempts a minute, so tests share sessions.
 test('a trader places a market order and sees the position and the dashboard change', async ({ page }) => {
   await signIn(page, 'trader');
+  // The card's trend loads when it scrolls into view.
+  await expect(page.locator('app-portfolio-card').getByTestId('value-change')).toBeVisible();
+  await expect(page.locator('app-market-prices [data-symbol]')).toHaveCount(8);
   await page.getByRole('link', { name: 'Growth' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Growth' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Positions' })).toBeVisible();
@@ -28,6 +31,24 @@ test('a trader places a market order and sees the position and the dashboard cha
   await expect(page.getByText(/Buy 1 MSFT filled at/)).toBeVisible();
   await expect.poll(() => msftShares(page)).toBe(before + 1);
   await expect(page.getByLabel('Order history').locator('li').first()).toContainText('Filled');
+
+  // An order far below the price rests: it is listed as open until it is cancelled.
+  await page.getByLabel('Instrument').selectOption('MSFT');
+  await page.getByLabel('Type').selectOption('Limit');
+  await page.getByLabel('Limit price').fill('100');
+  await page.getByRole('button', { name: 'Place buy order' }).click();
+  await expect(page.getByText(/Buy 1 MSFT is open at limit/)).toBeVisible();
+  const history = page.getByLabel('Order history');
+  const resting = history.locator('li').filter({ hasText: 'limit $100.00' }).filter({ hasText: 'Open' });
+  await page.getByRole('radio', { name: 'Open' }).check({ force: true });
+  await expect(history.locator('li').filter({ hasText: 'Filled' })).toHaveCount(0);
+  await resting.first().getByRole('button', { name: 'Cancel Buy 1 MSFT' }).click();
+  await expect(page.getByText('Cancelled buy 1 MSFT.')).toBeVisible();
+  await expect(resting).toHaveCount(0);
+
+  // Sell is one click away and names itself on the button.
+  await page.getByRole('radio', { name: 'Sell' }).check({ force: true });
+  await expect(page.getByRole('button', { name: 'Place sell order' })).toBeVisible();
 
   // The new position's price then moves by itself: no reload, no request.
   let requests = 0;
