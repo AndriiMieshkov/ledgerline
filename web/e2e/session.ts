@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, Page } from '@playwright/test';
 
 /** The Development-only demo password: from the environment, else from the API's Development settings. */
-function demoPassword(): string {
+export function demoPassword(): string {
   const fromEnv = process.env['E2E_DEMO_PASSWORD'];
   if (fromEnv) {
     return fromEnv;
