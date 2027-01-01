@@ -212,6 +212,23 @@ dictionary maps codes to texts. An unknown code gets a general message, never an
 dictionary is on screen. Text typed straight into a template that matches no dictionary entry is not
 caught, so new text always goes into the dictionaries.
 
+## Accessibility
+
+The target is WCAG 2.2 AA. What the app does beyond semantic HTML:
+
+- **Navigation.** The router loads no page, so nothing would tell a screen reader about a new one. `App`
+  moves the focus to `<main>`, whose name is the page's name. A skip link leads there too.
+- **Focus.** What disappears with the focus in it hands it on: the closed ticket to the button that
+  opened it, a cancelled order or deleted alert to the heading of its list.
+- **Forms.** `shared/forms/field-errors.ts` links each error to its control with `aria-describedby`, and
+  a refused form puts the focus on its first problem. Errors from the server announce themselves.
+- **Colour.** It only repeats what an arrow, a sign or a word says. Selected options and chart colours
+  survive Windows high contrast.
+
+`web/e2e/accessibility.spec.ts` walks the app by keyboard and scans every page with axe in both themes.
+Such rules find only part of the problems: new screens also need a walk by keyboard. Not covered yet:
+messages in the corner disappear after 5 to 10 seconds and cannot be held open.
+
 ## Web styling
 
 Design tokens (colour, spacing, type and radius) are CSS custom properties in `web/src/styles.scss`,

@@ -65,6 +65,11 @@ import { AllocationPart } from '../portfolio-value';
       border-radius: var(--radius-sm);
       transition: opacity 120ms;
     }
+    /* High contrast would paint every part the same. */
+    .bar span,
+    .swatch {
+      forced-color-adjust: none;
+    }
     .dim {
       opacity: 0.35;
     }

@@ -56,8 +56,8 @@ const COLUMNS: readonly { readonly name: ColumnName; readonly sort: PositionSort
     </div>
 
     <div class="scroller panel">
-      <div class="table" role="table" [attr.aria-label]="t().positions.title" [attr.aria-rowcount]="rows().length + 1">
-        <div class="row head" role="row">
+      <div class="table" role="table" [attr.aria-label]="t().positions.title" [attr.aria-rowcount]="rows().length + 2">
+        <div class="row head" role="row" aria-rowindex="1">
           @for (column of columns; track column.name) {
             <span role="columnheader" [attr.aria-sort]="ariaSort(column.sort)">
               @if (column.sort; as key) {
@@ -72,11 +72,19 @@ const COLUMNS: readonly { readonly name: ColumnName; readonly sort: PositionSort
         </div>
 
         @if (rows().length) {
-          <cdk-virtual-scroll-viewport [itemSize]="rowHeight" class="body" [style.height.px]="viewportHeight()">
+          <!-- Only some rows are in the page at a time, so each says which one it is. -->
+          <cdk-virtual-scroll-viewport
+            [itemSize]="rowHeight"
+            class="body"
+            role="rowgroup"
+            [attr.tabindex]="rows().length > maxVisibleRows ? 0 : null"
+            [style.height.px]="viewportHeight()"
+          >
             <div
               class="row"
               role="row"
-              *cdkVirtualFor="let row of rows(); trackBy: bySymbol"
+              *cdkVirtualFor="let row of rows(); trackBy: bySymbol; let i = index"
+              [attr.aria-rowindex]="i + 2"
               [attr.data-symbol]="row.symbol"
             >
               <span role="cell" class="symbol">{{ row.symbol }}</span>
@@ -101,7 +109,7 @@ const COLUMNS: readonly { readonly name: ColumnName; readonly sort: PositionSort
           <p class="none">{{ valued().length ? t().positions.noMatch : t().positions.empty }}</p>
         }
 
-        <div class="row foot" role="row">
+        <div class="row foot" role="row" [attr.aria-rowindex]="rows().length + 2">
           <span role="cell">{{ t().positions.total }}</span>
           <span role="cell"></span>
           <span role="cell"></span>
@@ -217,6 +225,7 @@ export class PositionsTable {
 
   protected readonly columns = COLUMNS;
   protected readonly rowHeight = ROW_HEIGHT;
+  protected readonly maxVisibleRows = MAX_VISIBLE_ROWS;
 
   protected readonly filter = signal('');
   protected readonly sort = signal<PositionSort>({ key: 'marketValue', direction: 'desc' });

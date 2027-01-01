@@ -1,10 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { applyWhen, form, FormField, FormRoot, min, required, validate, ValidationError } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { Formats } from '../../core/i18n/formats';
 import { I18n, Text } from '../../core/i18n/i18n';
 import { ApiError } from '../../core/http/api-error';
 import { ToastService } from '../../core/ui/toast.service';
+import { DescribedByError, FieldError, focusFirstError } from '../../shared/forms/field-errors';
 import { Icon } from '../../shared/ui/icon';
 import { InstrumentView, OrderSide, OrderType, OrderView, PositionView } from '../portfolios/portfolio.adapter';
 import { PortfolioApi } from '../portfolios/portfolio.api';
@@ -30,7 +40,7 @@ type TicketField = (typeof TICKET_FIELDS)[number];
  */
 @Component({
   selector: 'app-order-ticket',
-  imports: [FormField, FormRoot, Icon],
+  imports: [DescribedByError, FieldError, FormField, FormRoot, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './order-ticket.html',
   styleUrl: './order-ticket.scss',
@@ -126,10 +136,15 @@ export class OrderTicket {
           : undefined;
       });
     },
-    { submission: { action: () => this.submit() } },
+    { submission: { action: () => this.submit(), onInvalid: focusFirstError } },
   );
 
   protected readonly isLimit = computed(() => this.model().type === 'Limit');
+
+  constructor() {
+    // The ticket opens on request, so the next key press belongs to it.
+    afterNextRender(() => this.ticket.symbol().focusBoundControl());
+  }
 
   protected close(): void {
     this.closed.emit();

@@ -333,6 +333,20 @@ select:hover:not(:disabled) {
   outline-offset: 1px;
 }
 
+/* High contrast replaces every background, so what only a background says needs another way. */
+@media (forced-colors: active) {
+  select::picker-icon {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .segmented input:checked + span {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
 .field-error,
 .form-error {
   margin: 0;

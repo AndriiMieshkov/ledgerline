@@ -6,10 +6,11 @@ import { AuthFacade } from '../../core/auth/auth.facade';
 import { safeReturnUrl } from '../../core/auth/auth.guards';
 import { I18n, Text } from '../../core/i18n/i18n';
 import { ApiError } from '../../core/http/api-error';
+import { DescribedByError, FieldError, focusFirstError } from '../../shared/forms/field-errors';
 
 @Component({
   selector: 'app-login-page',
-  imports: [FormField, FormRoot],
+  imports: [DescribedByError, FieldError, FormField, FormRoot],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.page.html',
   styleUrl: './login.page.scss',
@@ -33,7 +34,7 @@ export class LoginPage {
       email(path.email, { message: () => this.t().signIn.emailInvalid });
       required(path.password, { message: () => this.t().signIn.passwordRequired });
     },
-    { submission: { action: () => this.signIn() } },
+    { submission: { action: () => this.signIn(), onInvalid: focusFirstError } },
   );
 
   private async signIn(): Promise<void> {

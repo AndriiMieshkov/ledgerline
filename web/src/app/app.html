@@ -1,10 +1,12 @@
+<a class="skip" href="#main" (click)="skipToMain($event)">{{ t().shell.skip }}</a>
+
 <header class="shell-header">
   <a class="brand" routerLink="/">Ledgerline</a>
 
   @if (session.isSignedIn()) {
     <nav [attr.aria-label]="t().shell.navigation">
       @for (item of navigation(); track item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active"
+        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
           ><app-icon [name]="item.icon" />{{ t().pages[item.page] }}</a
         >
       }
@@ -25,7 +27,8 @@
   </div>
 </header>
 
-<main class="shell-main">
+<!-- Focused after navigation: its name tells a screen reader which page this is. -->
+<main #main id="main" class="shell-main" tabindex="-1" [attr.aria-label]="pageName()">
   <router-outlet />
 </main>
 

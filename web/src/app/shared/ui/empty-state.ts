@@ -6,7 +6,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="empty" [class.problem]="tone() === 'problem'">
-      <h2>{{ title() }}</h2>
+      @if (page()) {
+        <h1>{{ title() }}</h1>
+      } @else {
+        <h2>{{ title() }}</h2>
+      }
       @if (message()) {
         <p>{{ message() }}</p>
       }
@@ -20,8 +24,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       border-radius: var(--radius-md);
       text-align: center;
     }
-    .empty h2 {
+    .empty :is(h1, h2) {
       margin: 0 0 var(--space-1);
+      font-size: var(--text-lg);
+      letter-spacing: normal;
     }
     .empty p {
       margin: 0 0 var(--space-4);
@@ -42,5 +48,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class EmptyState {
   readonly title = input.required<string>();
   readonly message = input<string>();
+  /** It stands for the whole page, so its title is the page's heading. */
+  readonly page = input(false);
   readonly tone = input<'neutral' | 'problem'>('neutral');
 }

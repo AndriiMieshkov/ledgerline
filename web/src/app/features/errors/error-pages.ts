@@ -8,7 +8,7 @@ import { EmptyState } from '../../shared/ui/empty-state';
   imports: [EmptyState, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-empty-state [title]="t().errors.forbiddenTitle" [message]="t().errors.forbiddenMessage">
+    <app-empty-state [page]="true" [title]="t().errors.forbiddenTitle" [message]="t().errors.forbiddenMessage">
       <a routerLink="/">{{ t().errors.back }}</a>
     </app-empty-state>
   `,
@@ -22,7 +22,7 @@ export class ForbiddenPage {
   imports: [EmptyState, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-empty-state [title]="t().errors.notFoundTitle">
+    <app-empty-state [page]="true" [title]="t().errors.notFoundTitle">
       <a routerLink="/">{{ t().errors.back }}</a>
     </app-empty-state>
   `,
