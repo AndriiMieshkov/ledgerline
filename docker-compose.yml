@@ -62,6 +62,9 @@ services:
       Database__ConnectionString: "Server=db,1433;Database=Ledgerline;User Id=ledgerline_app;Password=${APP_DB_PASSWORD};Encrypt=True;TrustServerCertificate=True"
       Jwt__ActiveKeyId: "k1"
       Jwt__SigningKeys__0__Id: "k1"
+      # Empty means no telemetry. Set it in .env to send traces and metrics to an OTLP collector.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}
       Jwt__SigningKeys__0__Secret: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env (run scripts/init-env.sh)}
       # nginx reaches the API over the Compose network; only it may set X-Forwarded-For.
       ForwardedHeaders__KnownNetworks__0: "172.16.0.0/12"

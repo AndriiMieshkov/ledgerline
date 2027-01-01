@@ -24,7 +24,7 @@ Every command handler is wrapped in the same decorators, composed in
 
 | # | Decorator | Why it sits here |
 |---|---|---|
-| 1 | Logging | Sees every outcome, including validation failures. Logs the request name, duration and error code, never the payload. |
+| 1 | Logging | Sees every outcome, including validation failures. Logs the request name, duration and error code, never the payload, and records them as a span and a metric. |
 | 2 | Validation | FluentValidation runs before a transaction opens, so bad input costs no database work. |
 | 3 | Transaction | One transaction per command. Commits if the pipeline returns; any exception rolls back. |
 | 4 | Idempotency | Inside the transaction: the key, the order and the stored response commit together. |
@@ -193,6 +193,29 @@ answer for the old key.
 Orders carry a `version` (the SQL Server `rowversion`, base64). Cancelling requires the version the
 client last read; a different stored version returns 409. Portfolios and positions have their own
 row versions, so two requests that change the same cash or shares cannot both win.
+
+## Telemetry
+
+The API emits OpenTelemetry traces and metrics over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set;
+without it nothing is collected. The other standard `OTEL_*` settings (protocol, headers, sampler)
+apply as well. `Api/Telemetry.cs` is the whole setup.
+
+| Signal | What |
+|---|---|
+| Request trace | HTTP endpoint → use case (`PlaceOrderCommand`, …) → SQL statements |
+| Simulator trace | `PriceSimulator.Tick` → prices, each fill, alerts → SQL statements |
+| `ledgerline.request.duration` | Commands and queries, by name and outcome (`ok`, an error code or `exception`) |
+| `ledgerline.simulator.tick.duration` | Ticks, by outcome |
+| Built in | HTTP server, Kestrel, rate limiting and .NET runtime metrics |
+
+- The pipeline's outermost decorator creates the use-case spans, so a new command is traced without
+  any code of its own. Application uses only `System.Diagnostics`; it does not know OpenTelemetry.
+- A refused request (say, not enough cash) has its error code on the span but is not marked as
+  failed: it is the system working. Only exceptions are failures.
+- The correlation id from an error message is on the request's span and its log lines, and log lines
+  carry the trace id, so each leads to the others.
+- Health probes and hub connections are not traced. What spans may hold is in
+  [security.md](security.md).
 
 ## Languages
 

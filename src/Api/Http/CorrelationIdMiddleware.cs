@@ -21,6 +21,8 @@ internal sealed class CorrelationIdMiddleware(RequestDelegate next)
             : Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N");
 
         context.TraceIdentifier = correlationId;
+        // A caller may choose the id, so the trace needs it to be found from a user's error report.
+        Activity.Current?.SetTag("ledgerline.correlation_id", correlationId);
         context.Response.OnStarting(() =>
         {
             context.Response.Headers[Header] = correlationId;
