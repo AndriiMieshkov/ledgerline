@@ -1,5 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { Page } from '@playwright/test';
 import { signIn } from './session';
+import { expect, test } from './test';
 
 async function deleteAll(page: Page): Promise<void> {
   const items = page.locator('[data-alert-id]');

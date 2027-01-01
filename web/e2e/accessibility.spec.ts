@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, Page, test } from '@playwright/test';
+import { Page } from '@playwright/test';
 import { signIn } from './session';
+import { expect, test } from './test';
 
 /** WCAG 2.2 A and AA, plus axe's best practices (one h1, landmarks, heading order). */
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
@@ -83,6 +84,15 @@ test('every page passes the automatic accessibility rules in both themes', async
   await expect(page.getByRole('heading', { name: 'Your alerts' })).toBeVisible();
   await expect(page.locator('.entries').or(page.getByText('No alerts yet'))).toBeVisible();
   await scan(page, 'alerts');
+
+  await page.getByRole('link', { name: 'Trade' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Trade' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toHaveCount(0);
+  await scan(page, 'trade');
+
+  await page.goto('/forbidden');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await scan(page, 'no access');
 
   await page.goto('/nowhere');
   await expect(page.getByText('Page not found')).toBeVisible();
