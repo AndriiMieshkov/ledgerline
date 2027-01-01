@@ -26,36 +26,18 @@ async function signOut(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 }
 
-async function placeMarketBuy(page: Page, symbol: string, quantity: number): Promise<void> {
-  await page.getByRole('button', { name: 'New order' }).click();
-  await page.getByLabel('Instrument').selectOption(symbol);
-  await page.getByLabel('Quantity').fill(String(quantity));
-  await page.getByRole('button', { name: 'Place buy order' }).click();
-  await expect(page.getByText(new RegExp(`Buy ${quantity} ${symbol} filled at`))).toBeVisible();
-}
-
 test('capture README screenshots and GIF frames', async ({ page }) => {
   test.setTimeout(120_000);
   mkdirSync(docs, { recursive: true });
   mkdirSync(frames, { recursive: true });
 
-  // A couple of holdings so the positions table has something to show.
-  await signIn(page, 'trader');
-  await page.getByRole('link', { name: 'Growth' }).click();
-  for (const [symbol, quantity] of [['AAPL', 25], ['GOOGL', 40]] as const) {
-    if ((await page.locator(`[role=row][data-symbol="${symbol}"]`).count()) === 0) {
-      await placeMarketBuy(page, symbol, quantity);
-      await page.getByRole('button', { name: 'Close the order ticket' }).click();
-    }
-  }
-  await signOut(page);
-
   // The journey the GIF shows: sign in, open the portfolio, place an order, see it filled.
   await page.goto('/login');
   await page.getByLabel('Email').fill('trader@demo.ledgerline.dev');
-  await snap(page, 'sign-in');
-  await signIn(page, 'trader');
   await snap(page);
+  await signIn(page, 'trader');
+  await expect(page.locator('app-portfolio-trend svg')).toBeVisible();
+  await snap(page, 'portfolios');
   await page.getByRole('link', { name: 'Growth' }).click();
   await expect(page.getByRole('heading', { name: 'Positions' })).toBeVisible();
   await snap(page, 'portfolio');
@@ -69,7 +51,10 @@ test('capture README screenshots and GIF frames', async ({ page }) => {
   await snap(page, 'order-ticket');
   await page.getByRole('button', { name: 'Place buy order' }).click();
   await expect(page.getByText(/Buy 50 NVDA filled at/)).toBeVisible();
-  await snap(page, 'order-filled');
+  await snap(page);
+  await page.getByRole('button', { name: 'Close the order ticket' }).click();
+  await page.getByRole('heading', { name: 'Positions' }).evaluate((heading) => heading.scrollIntoView());
+  await snap(page, 'positions-orders');
 
   // Alerts: one that waits and one that triggers, so the list shows both states.
   await page.getByRole('link', { name: 'Alerts' }).click();
@@ -87,6 +72,21 @@ test('capture README screenshots and GIF frames', async ({ page }) => {
   }
   await expect(page.getByText(/^NVDA reached \$/).first()).toBeVisible({ timeout: 60_000 });
   await page.screenshot({ path: join(docs, 'alerts.png') });
+
+  // The same dashboard in the dark theme, and in Polish on a phone.
+  await page.goto('/portfolios');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.getByRole('link', { name: 'Growth' }).click();
+  await expect(page.getByRole('heading', { name: 'Positions' })).toBeVisible();
+  await snap(page, 'portfolio-dark');
+  await page.getByRole('button', { name: 'PL – zmień język na polski' }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForLoadState('networkidle');
+  await page.screenshot({ path: join(docs, 'phone-polish.png') });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.reload();
 
   // A viewer reads but cannot trade.
   await signOut(page);
