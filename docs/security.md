@@ -65,6 +65,8 @@ the IDOR tests, refresh reuse, lockout, and token expiry, tampering and key rota
 | Explicit request DTOs with `required` members; unknown JSON fields, numeric enums and numbers sent as strings rejected (no mass assignment, no silent defaults). | `Api/Contracts`, `ApiServices` |
 | Problem details with a stable code for every error; a 500 says only "unexpected error" and the correlation id. | `ProblemMapping`, `GlobalExceptionHandler` |
 | Logs mask any property named like a password, token, secret, cookie, authorisation header, key or connection string, at any depth; request bodies are never logged. | `SensitiveDataMasking` |
+| Traces and metrics hold names, routes, counts and error codes: no request bodies, headers, query string values, SQL parameter values, exception messages or user ids. Hub connections, whose URL has the token, are not traced. A test signs in, puts a token in a URL and searches every span. Portfolio and order ids do appear in paths. | `Telemetry`, `LedgerlineTelemetry`, `TelemetryTests` |
+| nginx drops `traceparent`, `tracestate` and `baggage` from callers, so nobody outside chooses trace ids or forces sampling. Telemetry is off until an endpoint is configured. | `web/nginx.conf`, `docker-compose.yml` |
 | Caller-supplied correlation ids are accepted only if short and made of safe characters. | `CorrelationIdMiddleware` |
 | Audit entries store the correlation id of their request, so an entry leads to its log lines and to the id a user reports. A caller can choose the id, so it is a lead, not proof; the actor comes from the validated token. | `IRequestCorrelation` |
 

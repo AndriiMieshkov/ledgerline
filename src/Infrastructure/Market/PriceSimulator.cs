@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using Ledgerline.Application;
 using Ledgerline.Application.Abstractions;
 using Ledgerline.Application.Abstractions.Messaging;
 using Ledgerline.Application.Abstractions.Persistence;
@@ -48,6 +50,8 @@ internal sealed partial class PriceSimulator(
 
     internal async Task TickAsync(CancellationToken cancellationToken)
     {
+        using var activity = LedgerlineTelemetry.Source.StartActivity("PriceSimulator.Tick");
+        var started = Stopwatch.GetTimestamp();
         try
         {
             var moved = await SendAsync<AdvancePricesCommand, IReadOnlyList<InstrumentDto>>(new AdvancePricesCommand(), cancellationToken);
@@ -61,10 +65,13 @@ internal sealed partial class PriceSimulator(
             // Last, so a client that reloads its orders or alerts on a tick already sees the changes.
             await feed.PublishAsync(
                 new PriceTick(clock.GetUtcNow(), [.. moved.Value.Select(i => new PriceDto(i.Symbol, i.ReferencePrice))]), cancellationToken);
+            LedgerlineTelemetry.RecordTick(succeeded: true, Stopwatch.GetElapsedTime(started));
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             // For example the database is restarting. The next tick tries again.
+            activity?.SetStatus(ActivityStatusCode.Error, exception.GetType().Name);
+            LedgerlineTelemetry.RecordTick(succeeded: false, Stopwatch.GetElapsedTime(started));
             LogTickFailed(logger, exception);
         }
     }

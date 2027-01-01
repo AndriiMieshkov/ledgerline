@@ -54,7 +54,7 @@ one pipeline: logging → validation → transaction → idempotency → audit �
 (see [docs/architecture.md](docs/architecture.md)).
 
 **Tech:** .NET 10, ASP.NET Core minimal APIs, EF Core 10, ASP.NET Core Identity with JWT and
-rotating refresh tokens, FluentValidation, Serilog, SQL Server 2025 · Angular 22 (standalone,
+rotating refresh tokens, FluentValidation, Serilog, OpenTelemetry, SQL Server 2025 · Angular 22 (standalone,
 zoneless, Signal Forms), NgRx SignalStore, Angular CDK, ng-openapi-gen · xUnit v3,
 Testcontainers, NetArchTest, Vitest, Playwright · Docker Compose, nginx, GitHub Actions,
 CodeQL, Trivy, gitleaks, Dependabot.
@@ -102,6 +102,7 @@ Every endpoint needs a bearer token except sign-in and health checks. See [docs/
 | POST | `/api/v1/auth/logout` | Requires `X-Ledgerline-Csrf`; revokes the session |
 | GET | `/api/v1/portfolios` | The caller's portfolios (all, for an admin) |
 | GET | `/api/v1/portfolios/{id}` | Cash, reserved cash, positions with their market price |
+| GET | `/api/v1/portfolios/{id}/value-history?range=` | Stored values over the past hour, day or week |
 | GET | `/api/v1/portfolios/{id}/orders?status=&page=&pageSize=` | Newest first, paged |
 | GET | `/api/v1/instruments` | Tradable instruments with reference prices |
 | POST | `/api/v1/orders` | Trader only; requires `Idempotency-Key`; 201 with `Location`; fills at once when marketable |
@@ -117,13 +118,15 @@ and concurrency rules.
 
 ## Screenshots
 
-| Portfolio with positions and order history | Order ticket with live estimate |
+| Portfolio dashboard | Dark theme |
 |---|---|
-| ![Portfolio page: cash summary, positions table with P&L, order history](docs/media/portfolio.png) | ![Order ticket for a limit buy of 50 NVDA at 140](docs/media/order-ticket.png) |
-| **Order filled** | **Viewer: read-only, no ticket** |
-| ![The order history shows the filled NVDA order and a confirmation toast](docs/media/order-filled.png) | ![A viewer's portfolio page without the New order button](docs/media/viewer.png) |
-| **Price alerts, announced on every page** | |
-| ![The alerts page with one active and one triggered alert, and the toast that announced it](docs/media/alerts.png) | |
+| ![Portfolio page: total value with the day's gain, value chart and allocation](docs/media/portfolio.png) | ![The same portfolio page in the dark theme](docs/media/portfolio-dark.png) |
+| **Positions and order history** | **Order ticket with live estimate** |
+| ![Positions with live profit and loss, and the order history with filters by state](docs/media/positions-orders.png) | ![Order ticket for a limit buy of 50 NVDA at 140](docs/media/order-ticket.png) |
+| **Portfolios and live market prices** | **Price alerts, announced on every page** |
+| ![Portfolio card with its trend line, and the prices of eight instruments](docs/media/portfolios.png) | ![The alerts page with active and triggered alerts, and the message that announced one](docs/media/alerts.png) |
+| **Viewer: read-only, no ticket** | **In Polish on a phone** |
+| ![A viewer's portfolio page without the New order button](docs/media/viewer.png) | <img src="docs/media/phone-polish.png" alt="The portfolio page in Polish at phone width, dark theme" width="260"> |
 
 Regenerate them against a fresh stack with `cd web && npm run docs:media` (needs Python with Pillow
 for the GIF).
@@ -156,6 +159,9 @@ docker compose up -d --build
 cd web && npm run e2e                  # locally uses the installed Chrome; CI installs Chromium
 cd web && npm run lighthouse           # speed, layout shift and size on a simulated slow phone network
 ```
+
+Traces and metrics go to any OpenTelemetry collector: set `OTEL_EXPORTER_OTLP_ENDPOINT` in `.env`
+(see [docs/architecture.md](docs/architecture.md#telemetry)).
 
 Database migrations:
 

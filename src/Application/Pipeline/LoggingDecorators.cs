@@ -5,45 +5,58 @@ using Microsoft.Extensions.Logging;
 
 namespace Ledgerline.Application.Pipeline;
 
-/// <summary>Logs the request name, duration and outcome. Never the payload, which may hold personal data.</summary>
+/// <summary>
+/// Logs the request name, duration and outcome, and records them as a span and a metric.
+/// Never the payload, which may hold personal data.
+/// </summary>
 internal sealed class LoggingCommandDecorator<TCommand, TResponse>(
     ICommandHandler<TCommand, TResponse> inner, ILogger<TCommand> logger) : ICommandHandler<TCommand, TResponse>
     where TCommand : ICommand<TResponse>
 {
-    public async Task<Result<TResponse>> HandleAsync(TCommand command, CancellationToken cancellationToken)
-    {
-        var started = Stopwatch.GetTimestamp();
-        var result = await inner.HandleAsync(command, cancellationToken);
-        LoggingOutcome.Write(logger, typeof(TCommand).Name, result.Error, started);
-        return result;
-    }
+    public Task<Result<TResponse>> HandleAsync(TCommand command, CancellationToken cancellationToken) =>
+        ObservedRequest.RunAsync(logger, typeof(TCommand).Name, () => inner.HandleAsync(command, cancellationToken));
 }
 
 internal sealed class LoggingQueryDecorator<TQuery, TResponse>(
     IQueryHandler<TQuery, TResponse> inner, ILogger<TQuery> logger) : IQueryHandler<TQuery, TResponse>
     where TQuery : IQuery<TResponse>
 {
-    public async Task<Result<TResponse>> HandleAsync(TQuery query, CancellationToken cancellationToken)
-    {
-        var started = Stopwatch.GetTimestamp();
-        var result = await inner.HandleAsync(query, cancellationToken);
-        LoggingOutcome.Write(logger, typeof(TQuery).Name, result.Error, started);
-        return result;
-    }
+    public Task<Result<TResponse>> HandleAsync(TQuery query, CancellationToken cancellationToken) =>
+        ObservedRequest.RunAsync(logger, typeof(TQuery).Name, () => inner.HandleAsync(query, cancellationToken));
 }
 
-internal static class LoggingOutcome
+internal static class ObservedRequest
 {
-    public static void Write(ILogger logger, string request, Error? error, long started)
+    public static async Task<Result<TResponse>> RunAsync<TResponse>(ILogger logger, string request, Func<Task<Result<TResponse>>> handle)
     {
-        var elapsed = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        if (error is null)
+        using var activity = LedgerlineTelemetry.Source.StartActivity(request);
+        var started = Stopwatch.GetTimestamp();
+        try
         {
-            Log.Succeeded(logger, request, elapsed);
+            var result = await handle();
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            if (result.Error is { } error)
+            {
+                // A refused request is a normal outcome, so the span is tagged but not marked as failed.
+                activity?.SetTag("ledgerline.outcome", error.Code);
+                LedgerlineTelemetry.RecordRequest(request, error.Code, elapsed);
+                Log.Failed(logger, request, error.Code, (long)elapsed.TotalMilliseconds);
+            }
+            else
+            {
+                activity?.SetTag("ledgerline.outcome", "ok");
+                LedgerlineTelemetry.RecordRequest(request, "ok", elapsed);
+                Log.Succeeded(logger, request, (long)elapsed.TotalMilliseconds);
+            }
+
+            return result;
         }
-        else
+        catch (Exception exception)
         {
-            Log.Failed(logger, request, error.Code, elapsed);
+            // Only the type: a message can quote data. The exception itself is logged where it is handled.
+            activity?.SetStatus(ActivityStatusCode.Error, exception.GetType().Name);
+            LedgerlineTelemetry.RecordRequest(request, "exception", Stopwatch.GetElapsedTime(started));
+            throw;
         }
     }
 }
