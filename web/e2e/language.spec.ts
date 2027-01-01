@@ -1,7 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import { en } from '../src/app/core/i18n/messages.en';
 import { pl } from '../src/app/core/i18n/messages.pl';
-import { demoPassword } from './session';
+import { signIn } from './session';
 
 test.use({ locale: 'pl-PL' });
 
@@ -41,9 +41,7 @@ test('every page speaks Polish to a Polish browser, and English after the switch
   await expect(page.getByText('Podaj hasło.')).toBeVisible();
   expect(await leftovers(page)).toEqual([]);
 
-  await page.getByLabel('E-mail').fill('trader@demo.ledgerline.dev');
-  await page.getByLabel('Hasło').fill(demoPassword());
-  await page.getByRole('button', { name: 'Zaloguj się' }).click();
+  await signIn(page, 'trader', { ...pl.signIn, signOut: pl.shell.signOut });
   await expect(page).toHaveTitle('Portfele · Ledgerline');
   await expect(page.locator('app-portfolio-card').getByTestId('value-change')).toBeVisible();
   expect(await leftovers(page)).toEqual([]);

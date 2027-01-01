@@ -45,6 +45,7 @@ test('a trader places a market order and sees the position and the dashboard cha
   await resting.first().getByRole('button', { name: 'Cancel Buy 1 MSFT' }).click();
   await expect(page.getByText('Cancelled buy 1 MSFT.')).toBeVisible();
   await expect(resting).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Orders' })).toBeFocused();
 
   // Sell is one click away and names itself on the button.
   await page.getByRole('radio', { name: 'Sell' }).check({ force: true });
