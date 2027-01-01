@@ -52,6 +52,7 @@ export const pl: Messages = {
   },
   shell: {
     navigation: 'Główna nawigacja',
+    skip: 'Przejdź do treści',
     signOut: 'Wyloguj się',
     prices: 'Ceny:',
     dismiss: 'Zamknij',

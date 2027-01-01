@@ -3,14 +3,14 @@
 </p>
 
 @if (portfolio.error(); as error) {
-  <app-empty-state [title]="t().portfolio.failed" [message]="message(error)" tone="problem">
+  <app-empty-state [page]="true" [title]="t().portfolio.failed" [message]="message(error)" tone="problem">
     <button type="button" (click)="reload()">{{ t().common.tryAgain }}</button>
   </app-empty-state>
 } @else if (portfolio.value(); as p) {
   <header class="title">
     <h1>{{ p.name }}</h1>
     @if (canTrade() && !ticketOpen()) {
-      <button type="button" class="primary" (click)="openTicket()">
+      <button #newOrder type="button" class="primary" (click)="openTicket()">
         <app-icon name="plus" />{{ t().portfolio.newOrder }}
       </button>
     }
@@ -54,7 +54,7 @@
       </section>
 
       <section aria-labelledby="orders-title">
-        <h2 id="orders-title">{{ t().portfolio.orders }}</h2>
+        <h2 #ordersTitle id="orders-title" tabindex="-1">{{ t().portfolio.orders }}</h2>
         @if (orders.error(); as error) {
           <app-empty-state [title]="t().orders.failed" [message]="message(error)" tone="problem">
             <button type="button" (click)="orders.reload()">{{ t().common.tryAgain }}</button>
@@ -88,7 +88,7 @@
           [positions]="p.positions"
           (placed)="onPlaced()"
           (conflict)="stale.set(true)"
-          (closed)="ticketOpen.set(false)"
+          (closed)="closeTicket()"
         />
       </aside>
     }

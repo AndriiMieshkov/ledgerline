@@ -1,13 +1,17 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -64,6 +68,9 @@ export class PortfolioDetailPage {
   private readonly session = inject(SessionStore);
   private readonly toasts = inject(ToastService);
   private readonly live = inject(PriceStore);
+  private readonly injector = inject(Injector);
+  private readonly newOrder = viewChild<ElementRef<HTMLElement>>('newOrder');
+  private readonly ordersTitle = viewChild<ElementRef<HTMLElement>>('ordersTitle');
 
   protected readonly canTrade = computed(() => this.session.roles().includes('trader'));
   protected readonly ticketOpen = signal(false);
@@ -190,6 +197,12 @@ export class PortfolioDetailPage {
     this.ticketOpen.set(true);
   }
 
+  /** The closed ticket takes the focus with it; the button that opened it is where the user was. */
+  protected closeTicket(): void {
+    this.ticketOpen.set(false);
+    afterNextRender(() => this.newOrder()?.nativeElement.focus(), { injector: this.injector });
+  }
+
   protected onPlaced(): void {
     this.showFilter('All'); // The new order is first there, whatever was on screen.
     this.reload();
@@ -200,6 +213,7 @@ export class PortfolioDetailPage {
     try {
       await firstValueFrom(this.api.cancelOrder(order));
       this.toasts.success(this.t().orders.cancelledToast(orderText(order, this.format)));
+      this.ordersTitle()?.nativeElement.focus(); // The button that had the focus goes away.
       this.reload();
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {

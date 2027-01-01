@@ -4,6 +4,27 @@
   min-height: 100vh;
 }
 
+.skip {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-4);
+  z-index: 20;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}
+
+/* A place to read from, not a control. */
+.shell-main:focus {
+  outline: none;
+}
+
 .shell-header {
   display: flex;
   align-items: center;

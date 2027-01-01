@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { defer, firstValueFrom, tap } from 'rxjs';
 import { AlertView } from '../../core/alerts/alert.model';
@@ -32,7 +32,7 @@ import { AlertForm } from './alert-form';
     }
 
     <section aria-labelledby="alerts-title">
-      <h2 id="alerts-title">{{ t().alerts.yours }}</h2>
+      <h2 #listTitle id="alerts-title" tabindex="-1">{{ t().alerts.yours }}</h2>
       @if (store.alerts(); as alerts) {
         @if (alerts.length) {
           <ul class="panel entries">
@@ -89,6 +89,7 @@ export class AlertsPage {
   protected readonly store = inject(AlertStore);
   private readonly portfolios = inject(PortfolioApi);
   private readonly toasts = inject(ToastService);
+  private readonly listTitle = viewChild<ElementRef<HTMLElement>>('listTitle');
   private readonly requestedAt = signal(0);
 
   protected readonly deleting = signal<string | null>(null);
@@ -116,6 +117,7 @@ export class AlertsPage {
     this.deleting.set(alert.id);
     try {
       await firstValueFrom(this.store.remove(alert.id));
+      this.listTitle()?.nativeElement.focus(); // The button that had the focus goes away.
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
         this.store.reload(); // Already deleted, for example in another tab.

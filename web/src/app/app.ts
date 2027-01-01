@@ -1,8 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { distinctUntilChanged, filter, map, skip } from 'rxjs';
 import { AlertStore } from './core/alerts/alert.store';
 import { AuthFacade } from './core/auth/auth.facade';
 import { I18n } from './core/i18n/i18n';
+import { TranslatedTitle } from './core/i18n/page-title';
 import { Messages } from './core/i18n/messages.en';
 import { SessionStore } from './core/auth/session.store';
 import { PriceStore } from './core/market/price.store';
@@ -46,7 +58,10 @@ export class App {
   protected readonly t = inject(I18n).t;
   protected readonly session = inject(SessionStore);
   protected readonly prices = inject(PriceStore);
+  protected readonly pageName = inject(TranslatedTitle).name;
   private readonly auth = inject(AuthFacade);
+  private readonly injector = inject(Injector);
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 
   protected readonly navigation = computed(() =>
     NAVIGATION.filter((item) => item.roles.some((role) => this.session.roles().includes(role))),
@@ -56,6 +71,28 @@ export class App {
     const userId = computed(() => this.session.user()?.id ?? null);
     this.prices.follow(userId);
     inject(AlertStore).follow(userId);
+
+    // A browser moves focus and says the title when it loads a page; the router does neither. The
+    // first page is left alone, because there the browser did.
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationEnd),
+        map((event) => event.urlAfterRedirects.split(/[?#]/)[0]),
+        distinctUntilChanged(),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => afterNextRender(() => this.focusMain(), { injector: this.injector }));
+  }
+
+  /** The skip link. Following `#main` itself would leave the page, as links resolve against <base>. */
+  protected skipToMain(event: Event): void {
+    event.preventDefault();
+    this.focusMain();
+  }
+
+  private focusMain(): void {
+    this.main().nativeElement.focus({ preventScroll: true });
   }
 
   protected signOut(): void {

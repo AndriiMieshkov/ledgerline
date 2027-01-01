@@ -24,6 +24,7 @@ export const en = {
   },
   shell: {
     navigation: 'Main',
+    skip: 'Skip to content',
     signOut: 'Sign out',
     prices: 'Prices:',
     dismiss: 'Dismiss',

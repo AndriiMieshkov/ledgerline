@@ -1,4 +1,4 @@
-import { effect, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { I18n } from './i18n';
@@ -11,14 +11,18 @@ export type PageName = keyof Messages['pages'];
 export class TranslatedTitle extends TitleStrategy {
   private readonly page = signal<PageName | null>(null);
 
+  private readonly t = inject(I18n).t;
+
+  /** The page's name in the current language. */
+  readonly name = computed(() => {
+    const page = this.page();
+    return page && this.t().pages[page];
+  });
+
   constructor() {
     super();
     const title = inject(Title);
-    const t = inject(I18n).t;
-    effect(() => {
-      const page = this.page();
-      title.setTitle(page ? `${t().pages[page]} · Ledgerline` : 'Ledgerline');
-    });
+    effect(() => title.setTitle(this.name() ? `${this.name()} · Ledgerline` : 'Ledgerline'));
   }
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
