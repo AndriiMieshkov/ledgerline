@@ -5,6 +5,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Optional Aspire dashboard for traces and metrics, in `docker-compose.telemetry.yml`.
+
 ## [0.3.0] - 2027-01-01
 
 A product people can use and a system that can be observed: a dashboard with charts, a design in
