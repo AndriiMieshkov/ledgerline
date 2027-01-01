@@ -5,6 +5,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-01
+
+A product people can use and a system that can be observed: a dashboard with charts, a design in
+light and dark, Polish and English, accessibility and performance checked in CI, and OpenTelemetry.
+
 ### Added
 
 - Portfolio dashboard: total value with its gain or loss over the past hour, day or week, a value
@@ -17,6 +22,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Demo portfolios start with holdings, orders in every state and a week of simulated history.
 - Polish and English. The app starts in the browser's language and a button in the header switches it
   in place: texts, figures, dates, page titles and error messages.
+- Telemetry: OpenTelemetry traces from the endpoint through the use case to the SQL statement, a trace
+  for every price simulator tick, and metrics. Off until an OTLP endpoint is configured.
 - Security: styles need a per-response nonce, so the content security policy no longer allows
   `'unsafe-inline'` anywhere.
 - Performance: compressed files that are cached for good, page code that loads while the session is
@@ -132,5 +139,6 @@ the portfolio change; a viewer can read but not trade.
 - No MFA, self-service sign-up or password reset.
 - Read endpoints are not rate limited; the SPA CSP still allows inline styles.
 
+[0.3.0]: https://github.com/AndriiMieshkov/ledgerline/releases/tag/v0.3.0
 [0.2.0]: https://github.com/AndriiMieshkov/ledgerline/releases/tag/v0.2.0
 [0.1.0]: https://github.com/AndriiMieshkov/ledgerline/releases/tag/v0.1.0
