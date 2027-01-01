@@ -24,9 +24,11 @@ import { ValueChangeLine } from './value-change';
       <p class="amount" data-testid="total-value" aria-labelledby="total-label">
         {{ format.money(total(), portfolio().currency) }}
       </p>
-      @if (history.change(); as change) {
-        <app-value-change class="change" [change]="change" [currency]="portfolio().currency" />
-      }
+      <div class="change">
+        @if (history.change(); as change) {
+          <app-value-change [change]="change" [currency]="portfolio().currency" />
+        }
+      </div>
     </div>
 
     <div class="charts">
@@ -62,8 +64,9 @@ import { ValueChangeLine } from './value-change';
       /* The figure changes every two seconds; equal digits keep it from shaking. */
       font-variant-numeric: tabular-nums;
     }
+    /* Keeps its line while the history loads, so nothing below moves. */
     .change {
-      display: block;
+      min-height: 1lh;
       margin: var(--space-2) 0 var(--space-5);
     }
     .charts {

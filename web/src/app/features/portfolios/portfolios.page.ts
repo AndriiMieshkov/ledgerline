@@ -27,7 +27,8 @@ import { timed } from './timed';
     } @else {
       <app-empty-state [title]="t().portfolios.emptyTitle" [message]="t().portfolios.emptyMessage" />
     }
-    <app-market-prices />
+    <!-- Loads alongside, but appears below the portfolios only once their height is known. -->
+    <app-market-prices [hidden]="portfolios.isLoading()" />
   `,
 })
 export class PortfoliosPage {

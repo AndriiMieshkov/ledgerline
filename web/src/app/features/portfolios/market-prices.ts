@@ -40,6 +40,9 @@ import { timed } from './timed';
       display: block;
       margin-top: var(--space-6);
     }
+    :host([hidden]) {
+      display: none;
+    }
     /* Each cell draws its right and bottom rule; the clipped negative margin hides the outer ones. */
     ul {
       display: grid;
