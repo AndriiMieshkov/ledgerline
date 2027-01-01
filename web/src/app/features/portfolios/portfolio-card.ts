@@ -54,7 +54,13 @@ import { totalPositions, valuePosition } from './positions';
       --trend-margin: var(--space-4) 0;
       position: relative;
       display: grid;
-      grid-template: 'name' 'total' 'change' 'trend' 'facts' / minmax(0, 1fr);
+      /* The change keeps its line while the history loads, so nothing below moves. */
+      grid-template:
+        'name'
+        'total'
+        'change' minmax(1lh, auto)
+        'trend'
+        'facts' / minmax(0, 1fr);
       padding: var(--space-5);
       transition: border-color 120ms;
     }
@@ -129,7 +135,7 @@ import { totalPositions, valuePosition } from './positions';
         grid-template:
           'name trend facts' auto
           'total trend facts' auto
-          'change trend facts' 1fr / auto minmax(0, 1fr) 17rem;
+          'change trend facts' minmax(1lh, 1fr) / auto minmax(0, 1fr) 17rem;
         column-gap: var(--space-6);
       }
       dl {

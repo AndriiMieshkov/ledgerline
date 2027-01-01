@@ -117,6 +117,8 @@ jobs:
         working-directory: web
       - run: npm run e2e
         working-directory: web
+      - run: npm run lighthouse
+        working-directory: web
       - name: Stack logs on failure
         if: failure()
         run: docker compose logs --tail 200

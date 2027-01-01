@@ -1,7 +1,8 @@
-import { expect, Page, test } from '@playwright/test';
+import { Page } from '@playwright/test';
 import { en } from '../src/app/core/i18n/messages.en';
 import { pl } from '../src/app/core/i18n/messages.pl';
 import { signIn } from './session';
+import { expect, test } from './test';
 
 test.use({ locale: 'pl-PL' });
 

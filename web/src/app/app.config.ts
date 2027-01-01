@@ -1,6 +1,7 @@
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
+  DOCUMENT,
   ErrorHandler,
   inject,
   provideAppInitializer,
@@ -14,6 +15,7 @@ import { authInterceptor } from './core/auth/auth.interceptor';
 import { SessionRefresher } from './core/auth/session-refresher';
 import { GlobalErrorHandler } from './core/errors/global-error-handler';
 import { TranslatedTitle } from './core/i18n/page-title';
+import { fetchPage } from './core/routing/fetch-page';
 import { problemInterceptor } from './core/http/problem.interceptor';
 
 export const appConfig: ApplicationConfig = {
@@ -30,12 +32,13 @@ export const appConfig: ApplicationConfig = {
     provideApiConfiguration(''),
     // After a reload the access token is gone; the refresh cookie restores the session if it is still valid.
     // If the server cannot be reached the app still starts, signed out.
-    provideAppInitializer(() =>
-      firstValueFrom(
+    provideAppInitializer(() => {
+      fetchPage(routes, inject(DOCUMENT).location.pathname);
+      return firstValueFrom(
         inject(SessionRefresher)
           .refresh()
           .pipe(catchError(() => of(false))),
-      ),
-    ),
+      );
+    }),
   ],
 };

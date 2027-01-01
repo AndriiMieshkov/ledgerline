@@ -1,4 +1,5 @@
-import { expect, Page, test } from '@playwright/test';
+import { Page } from '@playwright/test';
+import { expect, test } from './test';
 
 const TEXT_PAIRS = [
   ['--text', '--background'],

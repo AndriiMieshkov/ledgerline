@@ -1,5 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { Page } from '@playwright/test';
 import { signIn } from './session';
+import { expect, test } from './test';
 
 /** Shares of MSFT shown in the positions table (0 when there is no row). */
 async function msftShares(page: Page): Promise<number> {
