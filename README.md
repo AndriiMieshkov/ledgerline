@@ -154,6 +154,7 @@ End-to-end tests (Playwright) run against the Compose stack, signed in as the de
 ```sh
 docker compose up -d --build
 cd web && npm run e2e                  # locally uses the installed Chrome; CI installs Chromium
+cd web && npm run lighthouse           # speed, layout shift and size on a simulated slow phone network
 ```
 
 Database migrations:

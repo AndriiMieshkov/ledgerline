@@ -43,7 +43,7 @@ the IDOR tests, refresh reuse, lockout, and token expiry, tampering and key rota
 | CORS: only configured origins, with credentials for the refresh cookie; never a wildcard. Compose needs none, because nginx serves the app and the API on one origin. | `CorsSetup` |
 | HTTPS redirection, HSTS (one year) outside development. TLS terminates at the proxy in production. | `Program.cs` |
 | API responses: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`. | `SecurityHeadersMiddleware` |
-| The SPA (nginx): `script-src 'self'` with no inline scripts; Angular's critical-CSS inlining is off because it relies on an inline event handler. Styles still allow `'unsafe-inline'` for Angular's runtime component styles. | `web/nginx.conf`, `web/angular.json` |
+| The SPA (nginx): `script-src 'self'` with no inline scripts; Angular's critical-CSS inlining is off because it relies on an inline event handler. Styles need a nonce that nginx makes for each response and Angular puts on its component styles, so injected CSS is blocked too. Every browser test fails if the policy blocks anything. | `web/nginx.conf`, `web/angular.json` |
 
 ## Web app (day 5)
 

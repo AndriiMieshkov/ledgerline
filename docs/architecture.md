@@ -229,6 +229,22 @@ The target is WCAG 2.2 AA. What the app does beyond semantic HTML:
 Such rules find only part of the problems: new screens also need a walk by keyboard. Not covered yet:
 messages in the corner disappear after 5 to 10 seconds and cannot be held open.
 
+## Web delivery
+
+nginx serves the static build and adds what the build cannot know (`web/nginx.conf`):
+
+- **Style nonce.** Angular adds component styles at runtime. nginx writes a new nonce into both the page
+  and its `Content-Security-Policy` header, and Angular puts it on those styles (`ngCspNonce`). The page
+  has no `ETag`: a `304` would pair an old page with a new nonce.
+- **Caching.** Files with a hash in their name are cached for good; the page is always asked for again.
+  A missing script is a 404, not the page, so a browser never caches HTML as a script.
+- **Compression** is for static files only. API answers can hold tokens, and the size of a compressed
+  answer can leak what is in it (BREACH).
+
+The app loads a page's code while it restores the session (`core/routing/fetch-page.ts`), and keeps room
+for figures that arrive later. `npm run lighthouse` checks the result on a simulated slow phone network;
+the limits are in `web/e2e/performance/lighthouse.spec.ts`.
+
 ## Web styling
 
 Design tokens (colour, spacing, type and radius) are CSS custom properties in `web/src/styles.scss`,

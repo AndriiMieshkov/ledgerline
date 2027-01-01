@@ -17,6 +17,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Demo portfolios start with holdings, orders in every state and a week of simulated history.
 - Polish and English. The app starts in the browser's language and a button in the header switches it
   in place: texts, figures, dates, page titles and error messages.
+- Security: styles need a per-response nonce, so the content security policy no longer allows
+  `'unsafe-inline'` anywhere.
+- Performance: compressed files that are cached for good, page code that loads while the session is
+  restored, and pages that no longer jump while loading. CI checks load time, layout shift and size
+  with Lighthouse, and the build fails when the initial bundle passes 400 kB.
 - Accessibility: a skip link, focus that follows navigation, the order ticket and removed entries, and
   field errors that screen readers connect to their fields. CI checks every page against WCAG 2.2 AA
   rules in both themes.
