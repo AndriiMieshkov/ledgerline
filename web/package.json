@@ -12,6 +12,7 @@
     "api:check": "npm run api:generate && git diff --exit-code -- src/app/core/api/generated",
     "e2e": "playwright test",
     "e2e:check": "tsc -p e2e/tsconfig.json --noEmit",
+    "lighthouse": "LIGHTHOUSE=1 playwright test e2e/performance",
     "docs:media": "CAPTURE_MEDIA=1 playwright test e2e/media && python3 ../scripts/make-readme-gif.py test-results/media-frames ../docs/media/place-order.gif"
   },
   "private": true,
@@ -41,6 +42,7 @@
     "angular-eslint": "22.9.0",
     "eslint": "^10.14.0",
     "jsdom": "^31.0.0",
+    "lighthouse": "^13.9.1",
     "ng-openapi-gen": "^1.1.1",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",

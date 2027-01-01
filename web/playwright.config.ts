@@ -6,8 +6,11 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
-  // README media capture runs on demand (`npm run docs:media`), not with the suite.
-  testIgnore: process.env['CAPTURE_MEDIA'] ? [] : ['media/**'],
+  // On demand, not with the suite: README media (`npm run docs:media`) and Lighthouse (`npm run lighthouse`).
+  testIgnore: [
+    ...(process.env['CAPTURE_MEDIA'] ? [] : ['media/**']),
+    ...(process.env['LIGHTHOUSE'] ? [] : ['performance/**']),
+  ],
   fullyParallel: false,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
