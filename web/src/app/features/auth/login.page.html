@@ -5,17 +5,13 @@
   <div class="field">
     <label for="email">{{ t().signIn.email }}</label>
     <input id="email" type="email" autocomplete="username" [formField]="loginForm.email" />
-    @if (loginForm.email().touched() && loginForm.email().invalid()) {
-      <p class="field-error">{{ loginForm.email().errors()[0]?.message }}</p>
-    }
+    <app-field-error [field]="loginForm.email" for="email" />
   </div>
 
   <div class="field">
     <label for="password">{{ t().signIn.password }}</label>
     <input id="password" type="password" autocomplete="current-password" [formField]="loginForm.password" />
-    @if (loginForm.password().touched() && loginForm.password().invalid()) {
-      <p class="field-error">{{ loginForm.password().errors()[0]?.message }}</p>
-    }
+    <app-field-error [field]="loginForm.password" for="password" />
   </div>
 
   @if (failure(); as message) {

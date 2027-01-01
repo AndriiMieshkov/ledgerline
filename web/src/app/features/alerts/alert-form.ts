@@ -7,6 +7,7 @@ import { describe } from '../../core/errors/describe';
 import { ApiError } from '../../core/http/api-error';
 import { Formats } from '../../core/i18n/formats';
 import { I18n, Text } from '../../core/i18n/i18n';
+import { DescribedByError, FieldError, focusFirstError } from '../../shared/forms/field-errors';
 import { InstrumentView } from '../portfolios/portfolio.adapter';
 
 interface AlertModel {
@@ -20,7 +21,7 @@ const FIELDS = ['symbol', 'direction', 'targetPrice'] as const;
 /** Creates an alert. The rules mirror the server's, which stays the authority. */
 @Component({
   selector: 'app-alert-form',
-  imports: [FormField, FormRoot],
+  imports: [DescribedByError, FieldError, FormField, FormRoot],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="panel" [formRoot]="alert" novalidate aria-labelledby="alert-form-title">
@@ -37,9 +38,7 @@ const FIELDS = ['symbol', 'direction', 'targetPrice'] as const;
           @if (instrument(); as selected) {
             <p class="hint">{{ t().alerts.now(format.money(selected.referencePrice, selected.currency)) }}</p>
           }
-          @if (alert.symbol().touched() && alert.symbol().invalid()) {
-            <p class="field-error">{{ alert.symbol().errors()[0]?.message }}</p>
-          }
+          <app-field-error [field]="alert.symbol" for="alert-symbol" />
         </div>
         <div class="field">
           <label for="alert-direction">{{ t().alerts.when }}</label>
@@ -51,9 +50,7 @@ const FIELDS = ['symbol', 'direction', 'targetPrice'] as const;
         <div class="field">
           <label for="alert-price">{{ t().alerts.target }}</label>
           <input id="alert-price" type="number" step="0.01" inputmode="decimal" [formField]="alert.targetPrice" />
-          @if (alert.targetPrice().touched() && alert.targetPrice().invalid()) {
-            <p class="field-error">{{ alert.targetPrice().errors()[0]?.message }}</p>
-          }
+          <app-field-error [field]="alert.targetPrice" for="alert-price" />
         </div>
       </div>
       @if (failure(); as message) {
@@ -98,7 +95,7 @@ export class AlertForm {
           : undefined;
       });
     },
-    { submission: { action: () => this.submit() } },
+    { submission: { action: () => this.submit(), onInvalid: focusFirstError } },
   );
 
   private async submit(): Promise<ValidationError.WithOptionalFieldTree[] | undefined> {
