@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using Ledgerline.Application;
 using Ledgerline.Application.Abstractions;
 using Ledgerline.Application.Abstractions.Messaging;
 using Ledgerline.Application.Orders;
@@ -52,6 +55,30 @@ public sealed class PriceSimulatorTests(MarketDatabase market) : IClassFixture<M
         var after = await PricesAsync(server);
         Assert.Equal(8, after.Count);
         Assert.All(after, price => Assert.Equal(before[price.Key].Multiply(0.9m), price.Value));
+    }
+
+    [Fact]
+    public async Task A_tick_is_one_trace_with_a_span_for_every_step()
+    {
+        await using var server = Server(Unchanged);
+        var spans = new ConcurrentQueue<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == LedgerlineTelemetry.Name,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = spans.Enqueue,
+        };
+        ActivitySource.AddActivityListener(listener);
+        using var parent = new Activity("test").Start();
+
+        await TickAsync(server);
+
+        var trace = spans.Where(s => s.TraceId == parent.TraceId).ToList();
+        var tick = Assert.Single(trace, s => s.OperationName == "PriceSimulator.Tick");
+        foreach (var step in new[] { "AdvancePricesCommand", "TriggerPriceAlertsCommand" })
+        {
+            Assert.Equal(tick.SpanId, Assert.Single(trace, s => s.OperationName == step).ParentSpanId);
+        }
     }
 
     [Fact]
