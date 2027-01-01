@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
 import { signIn } from './session';
@@ -31,8 +32,10 @@ test('a keyboard user always knows where they are', async ({ page }) => {
   await expect(main).toBeFocused();
   await expect(main).toHaveAccessibleName('Portfolios');
   await expect(page.getByRole('link', { name: 'Portfolios' })).toHaveAttribute('aria-current', 'page');
+  const portfolio = page.getByRole('link', { name: 'Growth' });
+  await expect(portfolio).toBeVisible();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Growth' })).toBeFocused();
+  await expect(portfolio).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Growth' })).toBeVisible();
   await expect(main).toBeFocused();
@@ -85,9 +88,15 @@ test('every page passes the automatic accessibility rules in both themes', async
   await expect(page.locator('.entries').or(page.getByText('No alerts yet'))).toBeVisible();
   await scan(page, 'alerts');
 
+  // With a single portfolio this page goes straight to it, so the trader gets a second one here.
+  await page.route('**/api/v1/portfolios', async (route) => {
+    const response = await route.fetch();
+    const [portfolio] = await response.json();
+    await route.fulfill({ response, json: [portfolio, { ...portfolio, id: randomUUID(), name: 'Second' }] });
+  });
   await page.getByRole('link', { name: 'Trade' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Trade' })).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Second' })).toBeVisible();
   await scan(page, 'trade');
 
   await page.goto('/forbidden');
