@@ -17,6 +17,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Demo portfolios start with holdings, orders in every state and a week of simulated history.
 - Polish and English. The app starts in the browser's language and a button in the header switches it
   in place: texts, figures, dates, page titles and error messages.
+- Accessibility: a skip link, focus that follows navigation, the order ticket and removed entries, and
+  field errors that screen readers connect to their fields. CI checks every page against WCAG 2.2 AA
+  rules in both themes.
 - Light and dark themes. The app follows the system theme until the user switches it in the header.
 
 ### Changed
