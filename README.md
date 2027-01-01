@@ -160,7 +160,16 @@ cd web && npm run e2e                  # locally uses the installed Chrome; CI i
 cd web && npm run lighthouse           # speed, layout shift and size on a simulated slow phone network
 ```
 
-Traces and metrics go to any OpenTelemetry collector: set `OTEL_EXPORTER_OTLP_ENDPOINT` in `.env`
+See what the API does, with traces and metrics in the Aspire dashboard at http://localhost:18888:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.telemetry.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.telemetry.yml logs dashboard   # prints the sign-in link
+```
+
+![The trace of one order: the HTTP request, the PlaceOrderCommand use case and each SQL statement with its duration](docs/media/trace.png)
+
+Any other OpenTelemetry collector works too: set `OTEL_EXPORTER_OTLP_ENDPOINT` in `.env`
 (see [docs/architecture.md](docs/architecture.md#telemetry)).
 
 Database migrations:

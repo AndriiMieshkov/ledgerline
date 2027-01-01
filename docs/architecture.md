@@ -198,7 +198,8 @@ row versions, so two requests that change the same cash or shares cannot both wi
 
 The API emits OpenTelemetry traces and metrics over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set;
 without it nothing is collected. The other standard `OTEL_*` settings (protocol, headers, sampler)
-apply as well. `Api/Telemetry.cs` is the whole setup.
+apply as well. `Api/Telemetry.cs` is the whole setup. `docker-compose.telemetry.yml` adds the Aspire
+dashboard to look at the result during development.
 
 | Signal | What |
 |---|---|

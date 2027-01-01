@@ -1,0 +1,20 @@
+# Optional: the Aspire dashboard, to look at the API's traces and metrics during development.
+#   docker compose -f docker-compose.yml -f docker-compose.telemetry.yml up -d
+# It keeps data in memory only and asks for a token; `logs dashboard` prints the sign-in link.
+services:
+  dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:13.6.5
+    # Only the web page is published. Telemetry arrives over the Compose network.
+    ports:
+      - "127.0.0.1:18888:18888"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://dashboard:18889
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
